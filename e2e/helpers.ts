@@ -11,6 +11,12 @@ export type Section = 'PS' | 'MS' | 'GS'
 /** Photo de test : aplats colorés, aucune personne, aucun texte. */
 export const PHOTO_FIXTURE = path.resolve(process.cwd(), 'e2e/fixtures/photo.jpg')
 
+/** Classeur d'import de test : 2 objectifs valides, 1 doublon, 1 domaine inconnu. */
+export const IMPORT_FIXTURE = path.resolve(
+  process.cwd(),
+  'e2e/fixtures/import-objectifs.xlsx',
+)
+
 /** Nom stable de la base IndexedDB de l'application. */
 const DB_NAME = 'carnet-de-reussites'
 
@@ -21,6 +27,7 @@ export type StoreName =
   | 'photos'
   | 'schoolYears'
   | 'customObjectives'
+  | 'hiddenObjectives'
 
 /** Échappe une chaîne pour l'utiliser dans un `RegExp` construit dynamiquement. */
 function escapeRegExp(value: string): string {
@@ -303,6 +310,7 @@ interface DevDatabase {
   validations: DevTable
   photos: DevTable
   customObjectives: DevTable
+  hiddenObjectives: DevTable
   settings: DevTable
   drafts: DevTable
   transaction(
@@ -516,6 +524,7 @@ export async function clearDb(page: Page): Promise<void> {
         database.validations,
         database.photos,
         database.customObjectives,
+        database.hiddenObjectives,
         database.settings,
         database.drafts,
       ],
@@ -525,6 +534,7 @@ export async function clearDb(page: Page): Promise<void> {
         await database.validations.clear()
         await database.photos.clear()
         await database.customObjectives.clear()
+        await database.hiddenObjectives.clear()
         await database.settings.clear()
         await database.drafts.clear()
       },

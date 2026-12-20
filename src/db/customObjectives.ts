@@ -1,12 +1,18 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { CUSTOM_OBJECTIVE_SOURCE, mergeObjectives } from '@/domain/objectives'
-import { AGE_BANDS, referential, sectionForAgeBand } from '@/domain/referential'
-import type { AgeBand, CustomObjective, Domain, Objective } from '@/domain/types'
-import { normalizeSearch } from '@/lib/text'
+import {
+  CUSTOM_OBJECTIVE_SOURCE,
+  cleanCustomObjectiveInput,
+  mergeObjectives,
+  objectiveDuplicateKey,
+} from '@/domain/objectives'
+import type {
+  CustomObjectiveInput,
+  ObjectiveImportCandidate,
+  ObjectiveImportIgnoredRow,
+} from '@/domain/objectives'
+import { referential } from '@/domain/referential'
+import type { CustomObjective, Domain, Objective } from '@/domain/types'
 import { db } from './db'
-
-export const MAX_OBJECTIVE_LABEL_LENGTH = 160
-export const MAX_OBJECTIVE_EXAMPLE_LENGTH = 200
 
 export class DuplicateObjectiveError extends Error {
   constructor(message = 'Un objectif porte déjà cet intitulé dans ce domaine.') {
@@ -15,70 +21,12 @@ export class DuplicateObjectiveError extends Error {
   }
 }
 
-export interface CustomObjectiveInput {
-  label: string
-  domainId: Domain['id']
-  ageBands: AgeBand[]
-  examples: Partial<Record<AgeBand, string>>
-}
-
 const OBJECTIVE_NOT_FOUND_ERROR = 'Objectif introuvable.'
+const IMPORT_DUPLICATE_REASON = 'Déjà présent dans l’application.'
 
-/** Clé de comparaison d’un intitulé : casse, accents, apostrophes et espaces répétés ignorés. */
-function duplicateKey(value: string): string {
-  return normalizeSearch(value)
-    .replace(/[’‘]/g, "'")
-    .replace(/\s+/g, ' ')
-}
-
-/** Déduplique les tranches d’âge et les remet dans l’ordre officiel. */
-function normalizeAgeBands(ageBands: AgeBand[]): AgeBand[] {
-  const bands = new Set(ageBands)
-  return AGE_BANDS.filter((band) => bands.has(band))
-}
-
-/**
- * Applique les règles métier sur une saisie : intitulé, tranches d’âge puis
- * exemples facultatifs. Renvoie les valeurs nettoyées, prêtes à être
- * enregistrées.
- */
-function cleanInput(input: CustomObjectiveInput): {
-  label: string
-  domainId: Domain['id']
-  ageBands: AgeBand[]
-  examples: Partial<Record<AgeBand, string>>
-} {
-  const label = input.label.trim()
-  if (label === '') {
-    throw new Error('L’intitulé est obligatoire.')
-  }
-  if (label.length > MAX_OBJECTIVE_LABEL_LENGTH) {
-    throw new Error(
-      `L’intitulé ne peut pas dépasser ${MAX_OBJECTIVE_LABEL_LENGTH} caractères.`,
-    )
-  }
-
-  const ageBands = normalizeAgeBands(input.ageBands)
-  if (ageBands.length === 0) {
-    throw new Error('Choisis au moins un niveau.')
-  }
-
-  const examples: Partial<Record<AgeBand, string>> = {}
-  for (const band of ageBands) {
-    // L’exemple est facultatif : une tranche laissée vide n’est pas enregistrée.
-    const example = (input.examples[band] ?? '').trim()
-    if (example === '') {
-      continue
-    }
-    if (example.length > MAX_OBJECTIVE_EXAMPLE_LENGTH) {
-      throw new Error(
-        `L’exemple en ${sectionForAgeBand(band)} ne peut pas dépasser ${MAX_OBJECTIVE_EXAMPLE_LENGTH} caractères.`,
-      )
-    }
-    examples[band] = example
-  }
-
-  return { label, domainId: input.domainId, ageBands, examples }
+/** Clé unique d’un objectif : domaine et intitulé normalisé. */
+function objectiveDomainKey(domainId: Domain['id'], label: string): string {
+  return `${domainId}\u0000${objectiveDuplicateKey(label)}`
 }
 
 /**
@@ -91,11 +39,12 @@ async function ensureNoDuplicate(
   domainId: Domain['id'],
   excludeId?: string,
 ): Promise<void> {
-  const key = duplicateKey(label)
+  const key = objectiveDuplicateKey(label)
 
   const officialDuplicate = referential.objectives.some(
     (objective) =>
-      objective.domainId === domainId && duplicateKey(objective.label) === key,
+      objective.domainId === domainId &&
+      objectiveDuplicateKey(objective.label) === key,
   )
   if (officialDuplicate) {
     throw new DuplicateObjectiveError()
@@ -103,7 +52,8 @@ async function ensureNoDuplicate(
 
   const custom = await db.customObjectives.where('domainId').equals(domainId).toArray()
   const customDuplicate = custom.some(
-    (objective) => objective.id !== excludeId && duplicateKey(objective.label) === key,
+    (objective) =>
+      objective.id !== excludeId && objectiveDuplicateKey(objective.label) === key,
   )
   if (customDuplicate) {
     throw new DuplicateObjectiveError()
@@ -114,7 +64,7 @@ async function ensureNoDuplicate(
 export async function createCustomObjective(
   input: CustomObjectiveInput,
 ): Promise<CustomObjective> {
-  const cleaned = cleanInput(input)
+  const cleaned = cleanCustomObjectiveInput(input)
 
   return db.transaction('rw', db.customObjectives, async () => {
     // Contrôle et insertion dans la même transaction : deux onglets ne peuvent
@@ -140,6 +90,61 @@ export async function createCustomObjective(
 }
 
 /**
+ * Importe des objectifs personnalisés dans une seule transaction. Les doublons
+ * officiels, déjà enregistrés ou répétés dans le lot sont ignorés ; toute autre
+ * erreur de validation ou d’écriture annule l’import complet.
+ */
+export async function importCustomObjectives(
+  candidates: readonly ObjectiveImportCandidate[],
+): Promise<{ imported: CustomObjective[]; ignored: ObjectiveImportIgnoredRow[] }> {
+  return db.transaction('rw', db.customObjectives, async () => {
+    const existing = await db.customObjectives.toArray()
+    const knownKeys = new Set(
+      [...referential.objectives, ...existing].map((objective) =>
+        objectiveDomainKey(objective.domainId, objective.label),
+      ),
+    )
+
+    const baseTime = Date.now()
+    const imported: CustomObjective[] = []
+    const ignored: ObjectiveImportIgnoredRow[] = []
+
+    for (const candidate of candidates) {
+      const cleaned = cleanCustomObjectiveInput(candidate.input)
+      const key = objectiveDomainKey(cleaned.domainId, cleaned.label)
+      if (knownKeys.has(key)) {
+        ignored.push({
+          row: candidate.row,
+          label: cleaned.label,
+          reason: IMPORT_DUPLICATE_REASON,
+        })
+        continue
+      }
+      knownKeys.add(key)
+
+      // Une milliseconde par ligne importée : l’ordre du fichier est conservé
+      // par le tri des objectifs personnalisés.
+      const now = new Date(baseTime + imported.length).toISOString()
+      const record: CustomObjective = {
+        id: `custom-${crypto.randomUUID()}`,
+        competencyId: 'custom',
+        domainId: cleaned.domainId,
+        label: cleaned.label,
+        ageBands: cleaned.ageBands,
+        examples: cleaned.examples,
+        source: CUSTOM_OBJECTIVE_SOURCE,
+        createdAt: now,
+        updatedAt: now,
+      }
+      await db.customObjectives.add(record)
+      imported.push(record)
+    }
+
+    return { imported, ignored }
+  })
+}
+
+/**
  * Modifie un objectif personnalisé existant. L’identifiant et la date de
  * création sont conservés, la date de modification est réécrite.
  */
@@ -153,7 +158,7 @@ export async function updateCustomObjective(
       throw new Error(OBJECTIVE_NOT_FOUND_ERROR)
     }
 
-    const cleaned = cleanInput(input)
+    const cleaned = cleanCustomObjectiveInput(input)
     await ensureNoDuplicate(cleaned.label, cleaned.domainId, id)
 
     await db.customObjectives.put({
@@ -164,10 +169,14 @@ export async function updateCustomObjective(
   })
 }
 
-/** Supprime un objectif personnalisé ; les validations ne sont jamais touchées. */
+/**
+ * Supprime un objectif personnalisé et son masquage éventuel ; les validations
+ * ne sont jamais touchées.
+ */
 export async function deleteCustomObjective(id: string): Promise<void> {
-  await db.transaction('rw', db.customObjectives, async () => {
+  await db.transaction('rw', db.customObjectives, db.hiddenObjectives, async () => {
     await db.customObjectives.delete(id)
+    await db.hiddenObjectives.delete(id)
   })
 }
 

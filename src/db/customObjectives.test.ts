@@ -7,9 +7,11 @@ import {
   DuplicateObjectiveError,
   createCustomObjective,
   deleteCustomObjective,
+  importCustomObjectives,
   updateCustomObjective,
   useObjectiveCatalog,
 } from './customObjectives'
+import { hideObjective } from './hiddenObjectives'
 import { makeStudent } from '@/test/fixtures'
 
 function input(overrides: Partial<Parameters<typeof createCustomObjective>[0]> = {}) {
@@ -192,6 +194,77 @@ describe('deleteCustomObjective', () => {
     expect((await db.customObjectives.get(recreated.id))?.label).toBe(
       'Compter jusqu’à douze',
     )
+  })
+
+  it('supprime le masquage quand un objectif ajouté est supprimé', async () => {
+    const created = await createCustomObjective(input())
+    await hideObjective(created.id)
+
+    await deleteCustomObjective(created.id)
+
+    expect(await db.hiddenObjectives.get(created.id)).toBeUndefined()
+  })
+})
+
+describe('importCustomObjectives', () => {
+  it('insère les lignes valides dans une transaction et conserve l’ordre', async () => {
+    const result = await importCustomObjectives([
+      {
+        row: 2,
+        input: {
+          label: 'Premier',
+          domainId: 'maths',
+          ageBands: ['from4'],
+          examples: {},
+        },
+      },
+      {
+        row: 3,
+        input: {
+          label: 'Deuxième',
+          domainId: 'langage',
+          ageBands: ['before4', 'from4'],
+          examples: { before4: 'Exemple' },
+        },
+      },
+    ])
+
+    expect(result.ignored).toEqual([])
+    expect(result.imported.map((objective) => objective.label)).toEqual(['Premier', 'Deuxième'])
+    expect(result.imported.every((objective) => objective.id.startsWith('custom-'))).toBe(true)
+    expect(result.imported[0]!.createdAt < result.imported[1]!.createdAt).toBe(true)
+    expect(await db.customObjectives.count()).toBe(2)
+  })
+
+  it('ignore un candidat devenu doublon entre l’aperçu et l’import', async () => {
+    await createCustomObjective(input({ label: 'Compter jusqu’à douze' }))
+
+    const result = await importCustomObjectives([
+      {
+        row: 2,
+        input: {
+          label: 'Compter jusqu’à douze',
+          domainId: 'maths',
+          ageBands: ['from4'],
+          examples: {},
+        },
+      },
+    ])
+
+    expect(result.imported).toEqual([])
+    expect(result.ignored).toEqual([
+      { row: 2, label: 'Compter jusqu’à douze', reason: 'Déjà présent dans l’application.' },
+    ])
+  })
+
+  it('annule tout l’import si une ligne échoue dans la transaction', async () => {
+    await expect(
+      importCustomObjectives([
+        { row: 2, input: { label: 'Valide', domainId: 'maths', ageBands: ['from4'], examples: {} } },
+        { row: 3, input: { label: '  ', domainId: 'maths', ageBands: ['from4'], examples: {} } },
+      ]),
+    ).rejects.toThrow('L’intitulé est obligatoire.')
+    expect(await db.customObjectives.count()).toBe(0)
   })
 })
 

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { IMPORT_FIXTURE } from './helpers'
 
 /**
  * Vérifie le précache du service worker : une fois l'application chargée en
@@ -45,5 +46,26 @@ test.describe('hors ligne', () => {
       page.getByRole('button', { name: /Prendre une photo/ }),
     ).toBeVisible()
     await expect(page.getByText('Aucun élève dans la classe')).toBeVisible()
+
+    // Le modèle Excel et le lecteur de classeur restent disponibles hors ligne.
+    const template = await page.evaluate(async () => {
+      const response = await fetch('/modele-objectifs-petite-pousse.xlsx')
+      const body = await response.blob()
+      return { ok: response.ok, size: body.size }
+    })
+    expect(template.ok).toBe(true)
+    expect(template.size).toBeGreaterThan(0)
+
+    await page.getByRole('link', { name: 'Programme', exact: true }).click()
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Programme' }),
+    ).toBeVisible()
+    await page
+      .getByRole('button', { name: 'Importer des objectifs', exact: true })
+      .click()
+    const sheet = page.getByRole('dialog', { name: 'Importer des objectifs' })
+    await expect(sheet).toBeVisible()
+    await sheet.getByLabel('Fichier Excel à importer').setInputFiles(IMPORT_FIXTURE)
+    await expect(sheet.getByText('2 objectifs prêts à être ajoutés')).toBeVisible()
   })
 })

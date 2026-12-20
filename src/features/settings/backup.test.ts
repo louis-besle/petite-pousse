@@ -2,6 +2,7 @@ import { Blob as NodeBlob } from 'node:buffer'
 import { strFromU8, strToU8, unzipSync, zipSync, type Unzipped } from 'fflate'
 import { createCustomObjective } from '@/db/customObjectives'
 import { SETTINGS_ID, db } from '@/db/db'
+import { hideObjective } from '@/db/hiddenObjectives'
 import { ensureSeed } from '@/db/seed'
 import { getSettings, updateSettings } from '@/db/settings'
 import { createValidation } from '@/db/validations'
@@ -82,6 +83,7 @@ interface EditableBackupData {
     examples: Record<string, string>
     [key: string]: unknown
   }[]
+  hiddenObjectives: { objectiveId: string; hiddenAt: string }[]
 }
 
 async function mutateBackupData(
@@ -106,6 +108,7 @@ async function tableCounts() {
     photos: await db.photos.count(),
     settings: await db.settings.count(),
     drafts: await db.drafts.count(),
+    hidden: await db.hiddenObjectives.count(),
   }
 }
 
@@ -283,7 +286,7 @@ describe('chiffrement des sauvegardes', () => {
       expect(backup.summary.students).toBe(2)
       expect(backup.summary.validations).toBe(2)
       expect(backup.summary.photos).toBe(1)
-      expect(backup.data.schemaVersion).toBe(2)
+      expect(backup.data.schemaVersion).toBe(3)
       expect(backup.data.students.map((student) => student.firstName).sort()).toEqual([
         'Adam',
         'Léa',
@@ -532,7 +535,7 @@ describe('exportBackup / readBackup / restoreBackup', () => {
       if (!dataEntry) throw new Error('data.json absent du ZIP de test.')
 
       const data = JSON.parse(strFromU8(dataEntry)) as { schemaVersion: number }
-      data.schemaVersion = 3
+      data.schemaVersion = 4
       files['data.json'] = strToU8(JSON.stringify(data))
 
       await expect(readBackup(rewriteZip(files), () => {})).rejects.toThrow(
@@ -820,6 +823,81 @@ describe('objectifs personnalisés dans la sauvegarde', () => {
 
       const backup = await readBackup(file, () => {})
       expect(backup.data.customObjectives[0]!.examples).toEqual({})
+    },
+    ZIP_TIMEOUT_MS,
+  )
+})
+
+describe('masquage dans la sauvegarde', () => {
+  it(
+    'exporte et restaure les objectifs masqués',
+    async () => {
+      await seedBackupData()
+      const custom = await createCustomObjective({
+        label: 'Compter jusqu’à douze',
+        domainId: 'maths',
+        ageBands: ['from4'],
+        examples: { from4: 'Réciter la comptine jusqu’à douze.' },
+      })
+      await hideObjective('lang-vocabulaire-01')
+      await hideObjective(custom.id)
+
+      const blob = await exportBackup(() => {})
+      const backup = await readBackup(await asZipFile(blob), () => {})
+      expect(backup.data.hiddenObjectives).toHaveLength(2)
+      expect(backup.data.hiddenObjectives.map((row) => row.objectiveId).sort()).toEqual(
+        ['lang-vocabulaire-01', custom.id].sort(),
+      )
+
+      await db.hiddenObjectives.clear()
+      await restoreBackup(await withNodeBlobs(backup), () => {})
+      expect((await db.hiddenObjectives.toArray()).map((row) => row.objectiveId).sort()).toEqual(
+        ['lang-vocabulaire-01', custom.id].sort(),
+      )
+    },
+    ZIP_TIMEOUT_MS,
+  )
+
+  it(
+    'accepte une archive v2 sans objectifs masqués et vide la table',
+    async () => {
+      await seedBackupData()
+      await hideObjective('lang-vocabulaire-01')
+      const blob = await exportBackup(() => {})
+      const file = await mutateBackupData(blob, (data) => {
+        data.schemaVersion = 2
+        delete (data as { hiddenObjectives?: unknown }).hiddenObjectives
+      })
+
+      const backup = await readBackup(file, () => {})
+      expect(backup.data.hiddenObjectives).toEqual([])
+      await restoreBackup(await withNodeBlobs(backup), () => {})
+      expect(await db.hiddenObjectives.count()).toBe(0)
+    },
+    ZIP_TIMEOUT_MS,
+  )
+
+  it(
+    'refuse un masquage invalide',
+    async () => {
+      await seedBackupData()
+      await hideObjective('lang-vocabulaire-01')
+      const blob = await exportBackup(() => {})
+
+      const duplicate = await mutateBackupData(blob, (data) => {
+        data.hiddenObjectives.push({ objectiveId: 'lang-vocabulaire-01', hiddenAt: new Date().toISOString() })
+      })
+      await expect(readBackup(duplicate, () => {})).rejects.toThrow(/objectifs masqués/)
+
+      const badDate = await mutateBackupData(blob, (data) => {
+        data.hiddenObjectives[0]!.hiddenAt = 'pas-une-date'
+      })
+      await expect(readBackup(badDate, () => {})).rejects.toThrow(/masquage/)
+
+      const orphan = await mutateBackupData(blob, (data) => {
+        data.hiddenObjectives.push({ objectiveId: 'custom-absent', hiddenAt: new Date().toISOString() })
+      })
+      await expect(readBackup(orphan, () => {})).rejects.toThrow(/absent des objectifs ajoutés/)
     },
     ZIP_TIMEOUT_MS,
   )

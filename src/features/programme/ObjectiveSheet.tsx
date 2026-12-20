@@ -34,6 +34,10 @@ export interface ObjectiveSheetProps {
   students: Student[]
   /** Toutes les validations : la liste « déjà validé » est globale aux années. */
   allValidations: Validation[]
+  /** Objectif masqué : la validation rapide cède la place à une note. */
+  hidden: boolean
+  /** Bascule l'état masqué de l'objectif depuis sa fiche. */
+  onToggleHidden: () => void
   onClose: () => void
   onValidated: (student: Student) => void
   /** Ouvert seulement pour un objectif personnalisé : ouvre le formulaire d'édition. */
@@ -54,6 +58,8 @@ export function ObjectiveSheet({
   objective,
   students,
   allValidations,
+  hidden,
+  onToggleHidden,
   onClose,
   onValidated,
   onEdit,
@@ -197,66 +203,72 @@ export function ObjectiveSheet({
         )}
       </div>
 
-      <section className={styles.picker} aria-label="Choisir un ou plusieurs élèves">
-        <p className={styles.pickerTitle}>Valider des élèves</p>
+      {hidden ? (
+        <p className={styles.hiddenNote}>
+          Cet objectif est masqué. Démasque-le pour pouvoir le valider.
+        </p>
+      ) : (
+        <section className={styles.picker} aria-label="Choisir un ou plusieurs élèves">
+          <p className={styles.pickerTitle}>Valider des élèves</p>
 
-        <SectionFilterChips
-          value={sectionFilter}
-          onChange={setSectionFilter}
-          ariaLabel="Filtrer les élèves par section"
-          className={styles.pickerFilters}
-        />
+          <SectionFilterChips
+            value={sectionFilter}
+            onChange={setSectionFilter}
+            ariaLabel="Filtrer les élèves par section"
+            className={styles.pickerFilters}
+          />
 
-        {pickerStudents.length === 0 ? (
-          <p className={styles.pickerEmpty}>Aucun élève dans cette section.</p>
-        ) : (
-          <ul className={styles.pickerList}>
-            {pickerStudents.map((student) => {
-              const alreadyValidated = validatedStudentIds.has(student.id)
+          {pickerStudents.length === 0 ? (
+            <p className={styles.pickerEmpty}>Aucun élève dans cette section.</p>
+          ) : (
+            <ul className={styles.pickerList}>
+              {pickerStudents.map((student) => {
+                const alreadyValidated = validatedStudentIds.has(student.id)
 
-              return (
-                <li key={student.id}>
-                  <button
-                    type="button"
-                    className={styles.pickerRow}
-                    ref={(node) => {
-                      if (node === null) rowRefs.current.delete(student.id)
-                      else rowRefs.current.set(student.id, node)
-                    }}
-                    disabled={alreadyValidated || busy}
-                    aria-busy={busyStudentId === student.id || undefined}
-                    onClick={() => {
-                      void handleSelect(student)
-                    }}
-                  >
-                    <span className={uiStyles.srOnly}>
-                      {`${studentFullName(student)}, section ${student.section}${
-                        alreadyValidated ? ', déjà validé' : ''
-                      }`}
-                    </span>
-                    {/* Le contenu visible est décoratif : le nom accessible est
-                        porté une seule fois par la ligne ci-dessus. */}
-                    <span className={styles.pickerAvatar} aria-hidden="true">
-                      <Avatar
-                        name={student.firstName}
-                        section={student.section}
-                        size="sm"
-                      />
-                    </span>
-                    <span className={styles.pickerName} aria-hidden="true">
-                      {student.firstName}
-                    </span>
-                    <span className={styles.pickerStatus} aria-hidden="true">
-                      {alreadyValidated ? 'déjà validé' : 'Valider'}
-                    </span>
-                    {alreadyValidated ? null : <Icon name="plus" size={16} />}
-                  </button>
-                </li>
-              )
-            })}
-          </ul>
-        )}
-      </section>
+                return (
+                  <li key={student.id}>
+                    <button
+                      type="button"
+                      className={styles.pickerRow}
+                      ref={(node) => {
+                        if (node === null) rowRefs.current.delete(student.id)
+                        else rowRefs.current.set(student.id, node)
+                      }}
+                      disabled={alreadyValidated || busy}
+                      aria-busy={busyStudentId === student.id || undefined}
+                      onClick={() => {
+                        void handleSelect(student)
+                      }}
+                    >
+                      <span className={uiStyles.srOnly}>
+                        {`${studentFullName(student)}, section ${student.section}${
+                          alreadyValidated ? ', déjà validé' : ''
+                        }`}
+                      </span>
+                      {/* Le contenu visible est décoratif : le nom accessible est
+                          porté une seule fois par la ligne ci-dessus. */}
+                      <span className={styles.pickerAvatar} aria-hidden="true">
+                        <Avatar
+                          name={student.firstName}
+                          section={student.section}
+                          size="sm"
+                        />
+                      </span>
+                      <span className={styles.pickerName} aria-hidden="true">
+                        {student.firstName}
+                      </span>
+                      <span className={styles.pickerStatus} aria-hidden="true">
+                        {alreadyValidated ? 'déjà validé' : 'Valider'}
+                      </span>
+                      {alreadyValidated ? null : <Icon name="plus" size={16} />}
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+        </section>
+      )}
 
       <SheetActions>
         <Button
@@ -269,6 +281,10 @@ export function ObjectiveSheet({
           onClick={onClose}
         >
           Terminer
+        </Button>
+        <Button variant="ghost" fullWidth onClick={onToggleHidden}>
+          <Icon name={hidden ? 'eye' : 'eye-off'} size={18} />
+          {hidden ? 'Démasquer l’objectif' : 'Masquer l’objectif'}
         </Button>
         {onEdit === undefined ? null : (
           <Button variant="dark" fullWidth onClick={onEdit}>

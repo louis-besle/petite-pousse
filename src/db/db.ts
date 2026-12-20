@@ -2,6 +2,7 @@ import Dexie, { type EntityTable } from 'dexie'
 import type {
   CaptureDraft,
   CustomObjective,
+  HiddenObjective,
   Photo,
   SchoolYear,
   Settings,
@@ -29,6 +30,7 @@ export class PetitePousseDB extends Dexie {
   settings!: EntityTable<SettingsRecord, 'id'>
   drafts!: EntityTable<CaptureDraft, 'id'>
   customObjectives!: EntityTable<CustomObjective, 'id'>
+  hiddenObjectives!: EntityTable<HiddenObjective, 'objectiveId'>
 
   constructor(name: string = DB_NAME) {
     super(name)
@@ -44,6 +46,10 @@ export class PetitePousseDB extends Dexie {
 
     this.version(2).stores({
       customObjectives: 'id, domainId',
+    })
+
+    this.version(3).stores({
+      hiddenObjectives: 'objectiveId',
     })
   }
 }

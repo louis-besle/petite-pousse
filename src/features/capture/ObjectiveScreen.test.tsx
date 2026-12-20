@@ -1,10 +1,11 @@
 /// <reference types="node" />
 import { Blob as NodeBlob } from 'node:buffer'
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import Dexie from 'dexie'
 import { db } from '@/db/db'
 import { getCaptureDraft, saveCaptureDraft } from '@/db/drafts'
+import { hideObjective } from '@/db/hiddenObjectives'
 import { createValidation } from '@/db/validations'
 import { REFERENTIAL_VERSION, referential } from '@/domain/referential'
 import type { CaptureDraft, Objective, Section, ValidationSnapshot } from '@/domain/types'
@@ -302,6 +303,46 @@ describe('ObjectiveScreen', () => {
       await screen.findByRole('heading', { level: 1, name: 'Pour qui ?' }),
     ).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/capture')
+  })
+})
+
+describe('objectifs masqués', () => {
+  it('n’affiche pas un objectif masqué dans la capture', async () => {
+    const lea = await addStudent('Léa', 'MS')
+    await seedDraft(lea.id)
+    await hideObjective('maths-nombres-05')
+
+    renderApp({ route: '/capture/objective' })
+
+    expect(
+      await screen.findByRole('button', { name: new RegExp(LANGAGE_LABEL.slice(0, 24)) }),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: new RegExp(MATHS_LABEL) })).not.toBeInTheDocument()
+  })
+
+  it('efface la sélection si l’objectif est masqué pendant la capture', async () => {
+    const lea = await addStudent('Léa', 'MS')
+    await seedDraft(lea.id)
+    const user = userEvent.setup()
+    renderApp({ route: '/capture/objective' })
+
+    const objectiveButton = await screen.findByRole('button', {
+      name: new RegExp(LANGAGE_LABEL.slice(0, 24)),
+    })
+    await user.click(objectiveButton)
+    const validate = screen.getByRole('button', { name: 'Valider la réussite' })
+    expect(validate).toBeEnabled()
+
+    await act(async () => {
+      await hideObjective('lang-vocabulaire-01')
+    })
+
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('button', { name: new RegExp(LANGAGE_LABEL.slice(0, 24)) }),
+      ).not.toBeInTheDocument(),
+    )
+    expect(screen.getByRole('button', { name: 'Valider la réussite' })).toBeDisabled()
   })
 })
 

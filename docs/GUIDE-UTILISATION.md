@@ -1,7 +1,7 @@
 # Guide d’utilisation — Petite pousse
 
 **Application :** Petite pousse, suivi des apprentissages en maternelle (PS, MS, GS)  
-**Version décrite :** 1.2.0 — **Date de rédaction :** 17 novembre 2026  
+**Version décrite :** 1.2.0 — **Date de rédaction :** 20 décembre 2026  
 **Adresse :** <https://carnet-de-reussites.vercel.app>
 
 > **Note de maintenance.** Guide à relire après chaque évolution de l’interface :
@@ -110,11 +110,27 @@ Les compteurs suivent l’année sélectionnée. Les objectifs déjà validés l
 
 ### Objectifs personnalisés
 
-1. Touchez **Ajouter un objectif** (icône `+`) à la fin de la barre de recherche de **Programme**.
+1. Touchez **Ajouter un objectif** (icône `+`) dans la barre de recherche de **Programme**.
 2. Renseignez l’**Intitulé**, choisissez le **Domaine**, cochez les **Niveaux** et, si vous le souhaitez, un **Exemple** par niveau coché, puis validez avec **Ajouter l’objectif**.
 3. L’objectif rejoint la fin de son domaine, marqué **Ajouté**. Il se recherche, se filtre et se valide exactement comme un objectif officiel, y compris à l’étape « Choisir l’objectif » de la capture.
 4. Ouvrez sa fiche pour le **Modifier** ou le **Supprimer**. La suppression demande une confirmation ; les réussites déjà enregistrées restent dans les dossiers et les bilans.
 5. Les objectifs personnalisés sont compris dans la sauvegarde et restaurés avec le reste des données. Un intitulé déjà utilisé dans le même domaine est refusé.
+
+### Importer des objectifs depuis Excel
+
+1. Dans **Programme**, touchez le bouton d’import (libellé accessible **Importer des objectifs**), à côté de **Ajouter un objectif** dans la barre de recherche.
+2. Dans la feuille **Importer des objectifs**, touchez **Télécharger le modèle Excel** pour obtenir le fichier `modele-objectifs-petite-pousse.xlsx`, puis remplissez la feuille **Objectifs** : une ligne par objectif, sans modifier la ligne d’en-tête (**Intitulé**, **Domaine**, **Niveaux**, **Exemple PS**, **Exemple MS**, **Exemple GS**). Seuls les fichiers `.xlsx` de 5 Mo maximum et 1 000 lignes maximum sont acceptés.
+3. Choisissez le fichier dans **Fichier Excel à importer**. L’aperçu annonce le nombre d’**objectifs prêts à être ajoutés** et, s’il y en a, la liste des **lignes ignorées** avec leur numéro de ligne et leur motif : intitulé, domaine ou niveau manquant ou inconnu, exemple renseigné pour un niveau non sélectionné, doublon déjà présent dans l’application ou plus haut dans le fichier.
+4. Vérifiez l’aperçu, puis touchez **Importer N objectifs** (ou **Choisir un autre fichier** pour recommencer). L’import est partiel : seules les lignes valides sont ajoutées, les lignes ignorées restent listées dans le rapport final.
+5. Touchez **Terminer**. Les objectifs importés rejoignent la fin de leur domaine, marqués **Ajouté**, et se valident comme les autres. Si le fichier est illisible ou ne contient pas la feuille **Objectifs**, un message d’erreur s’affiche et aucune donnée n’est modifiée.
+
+### Masquer ou démasquer un objectif
+
+1. Ouvrez la fiche d’un objectif dans **Programme**, puis touchez **Masquer l’objectif**. La confirmation **Objectif masqué.** s’affiche et l’objectif disparaît de la liste.
+2. Pour revoir les objectifs masqués, touchez la pastille **Afficher les masqués (N)** sous les filtres de niveau. Ils réapparaissent avec la marque **Masqué**. Touchez à nouveau la pastille pour les retirer de la liste.
+3. Ouvrez la fiche d’un objectif masqué : elle rappelle « Cet objectif est masqué. Démasque-le pour pouvoir le valider. » et ne propose pas la validation rapide. Touchez **Démasquer l’objectif** pour le rendre à nouveau visible et validable.
+4. Un objectif masqué n’est plus proposé à l’étape « Choisir l’objectif » de la capture. Les réussites déjà enregistrées restent visibles dans les dossiers et les bilans.
+5. Le masquage est enregistré sur l’appareil et conservé dans la sauvegarde (format v3). Les anciennes sauvegardes restent restaurables ; elles ne contiennent simplement aucun objectif masqué.
 
 ## 7. Dossier élève : réussites par domaine et par année
 
@@ -155,7 +171,7 @@ La génération se fait élève après élève, sans annulation possible. Une cl
 La sauvegarde est la seule copie de secours : elle est **indispensable** avant un changement d’appareil, une désinstallation, un changement d’adresse ou un nettoyage du navigateur.
 
 1. Ouvrez le **Profil**, puis la carte **Sauvegarde**. Lisez la date de la **Dernière sauvegarde** et le nombre de **Réussites enregistrées**.
-2. Touchez **Exporter une sauvegarde**. Le fichier `petite-pousse-backup-2026-11-16.zip` contient toutes les années, les réussites et les photos ; une barre de progression s’affiche.
+2. Touchez **Exporter une sauvegarde**. Le fichier `petite-pousse-backup-2026-11-16.zip` contient toutes les années, les réussites, les photos, les objectifs personnalisés et les objectifs masqués ; une barre de progression s’affiche.
 3. Pour protéger le fichier, cochez **Protéger par un mot de passe**, saisissez deux fois un mot de passe d’au moins 8 caractères, puis exportez. Le fichier prend le suffixe `-chiffre`.
 4. Conservez le ZIP dans un endroit protégé. Sans mot de passe, il n’est pas chiffré et contient les données personnelles et les photos des enfants : supprimez-le après le transfert.
 
@@ -169,7 +185,7 @@ La sauvegarde est la seule copie de secours : elle est **indispensable** avant u
 4. Touchez **Restaurer la sauvegarde**. **Toutes les données actuelles sont remplacées**, réglages compris. Il n’existe ni fusion de sauvegardes ni restauration partielle d’une année.
 5. Attendez le message « Sauvegarde restaurée. ». En cas d’échec, les données présentes avant l’import ne sont pas modifiées.
 
-Une sauvegarde de plus de 300 Mo ouvre une confirmation supplémentaire : gardez l’écran allumé et branchez l’appareil pendant l’opération.
+Une sauvegarde de plus de 300 Mo ouvre une confirmation supplémentaire : gardez l’écran allumé et branchez l’appareil pendant l’opération. Les sauvegardes récentes utilisent le schéma v3 (avec les objectifs masqués) ; les sauvegardes v1 et v2 restent restaurables et sont simplement restaurées sans objectif masqué.
 
 ### Stockage et quota
 
@@ -222,7 +238,9 @@ L’audit WCAG 2.1/2.2 AA et RGAA 4.1.2 conclut à une conformité **partielle**
 - **Pas de fusion.** Une restauration remplace tout ; il n’existe pas d’export limité à une année ni de fusion de deux sauvegardes.
 - **Bilans en lot.** Les PDF sont générés l’un après l’autre, sans annulation. Une classe très illustrée peut être longue à traiter.
 - **PDF non accessible.** Voir la limite détaillée en section 11.
-- **Fonctionnalités absentes.** Objectifs personnalisés, import CSV, statistiques de classe et PDF combiné du lot ne sont pas proposés.
+- **Import Excel partiel.** Seuls les fichiers `.xlsx` du modèle sont acceptés ; les lignes invalides ou en doublon sont ignorées et listées, sans mise à jour des objectifs existants.
+- **Masquage local.** Masquer un objectif ne le supprime pas et n’efface aucune réussite ; le réglage est conservé sur l’appareil et dans la sauvegarde.
+- **Fonctionnalités absentes.** Import CSV, statistiques de classe et PDF combiné du lot ne sont pas proposés.
 - **Photos d’enfants.** L’application affiche une notice et ne transmet rien. Le consentement, l’information des familles et la conservation des fichiers relèvent des règles de l’école : référez-vous aux documents de votre école et aux personnes compétentes (direction, DPO académique) pour toute question juridique. Ce guide ne constitue pas un avis juridique.
 
 ## 13. Questions fréquentes

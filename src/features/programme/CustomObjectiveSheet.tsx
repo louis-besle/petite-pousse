@@ -1,10 +1,12 @@
 import { useRef, useState } from 'react'
 import {
-  MAX_OBJECTIVE_EXAMPLE_LENGTH,
-  MAX_OBJECTIVE_LABEL_LENGTH,
   createCustomObjective,
   updateCustomObjective,
 } from '@/db/customObjectives'
+import {
+  MAX_OBJECTIVE_EXAMPLE_LENGTH,
+  MAX_OBJECTIVE_LABEL_LENGTH,
+} from '@/domain/objectives'
 import {
   AGE_BANDS,
   ageBandForSection,
