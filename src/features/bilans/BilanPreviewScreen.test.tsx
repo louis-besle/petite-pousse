@@ -98,6 +98,9 @@ describe('BilanPreviewScreen', () => {
     expect(screen.queryByText(/Enregistrer en PDF/)).not.toBeInTheDocument()
     expect(screen.getByText('Bilan 1')).toBeInTheDocument()
     expect(screen.getByText(/12 oct\./)).toBeInTheDocument()
+    expect(
+      screen.getByRole('article', { name: 'Aperçu de la feuille A4 de Léa' }),
+    ).toHaveAttribute('data-theme', 'light')
   })
 
   it('résout l’année effective pour une URL directe sans paramètre year', async () => {

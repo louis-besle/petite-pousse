@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { gotoRoute } from './helpers'
+import { addStudent, gotoRoute, readDb, seedValidation } from './helpers'
 
 test.describe('thème', () => {
   test('le script de démarrage applique la préférence stockée avant l’application', async ({ page }) => {
@@ -60,5 +60,26 @@ test.describe('thème', () => {
     await page.emulateMedia({ colorScheme: 'light' })
     await page.emulateMedia({ colorScheme: 'dark' })
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+  })
+
+  test('l’aperçu A4 reste clair en thème sombre', async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem('privacy-ack', '1')
+      localStorage.setItem('theme-preference', 'dark')
+    })
+    await page.clock.setFixedTime(new Date('2026-11-07T10:00:00'))
+    await addStudent(page, 'Léa', 'MS')
+    const students = await readDb(page, 'students')
+    const studentId = String(students[0]?.id)
+    await seedValidation(page, {
+      studentId, objectiveId: 'lang-vocabulaire-01', date: '2026-10-12', withPhoto: true,
+    })
+    await gotoRoute(page, `/bilans/${studentId}?period=1&year=2026-2027`)
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+    const sheet = page.getByRole('article', { name: 'Aperçu de la feuille A4 de Léa' })
+    await expect(sheet).toHaveAttribute('data-theme', 'light')
+    await expect(sheet).toHaveCSS('background-color', 'rgb(255, 252, 246)')
+    await expect(sheet).toHaveCSS('color', 'rgb(47, 42, 36)')
+    await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(24, 20, 17)')
   })
 })
