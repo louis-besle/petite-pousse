@@ -1,0 +1,33 @@
+import { expect, test } from '@playwright/test'
+import { gotoRoute } from './helpers'
+
+test.describe('thème', () => {
+  test('le script de démarrage applique la préférence stockée avant l’application', async ({ page }) => {
+    await gotoRoute(page, '/')
+    await page.evaluate(() => localStorage.setItem('theme-preference', 'light'))
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await page.route('**/src/main.tsx', (route) => route.abort())
+    await page.reload()
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+  })
+
+  test('le script de démarrage ignore une valeur stockée invalide', async ({ page }) => {
+    await gotoRoute(page, '/')
+    await page.evaluate(() => localStorage.setItem('theme-preference', 'inconnu'))
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await page.route('**/src/main.tsx', (route) => route.abort())
+    await page.reload()
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+    expect(await page.evaluate(() => localStorage.getItem('theme-preference'))).toBe('inconnu')
+  })
+
+  test('suit le thème du système et met à jour theme-color', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await gotoRoute(page, '/')
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#181411')
+    await page.emulateMedia({ colorScheme: 'light' })
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#fbf6ec')
+  })
+})
