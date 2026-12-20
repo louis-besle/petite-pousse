@@ -103,7 +103,7 @@
   padding: 42px 48px 28px;
   border: 1px solid var(--line);
   background-color: var(--card);
-  box-shadow: 0 14px 30px rgba(47, 42, 36, 0.10);
+  box-shadow: 0 14px 30px color-mix(in srgb, var(--ink) 10%, transparent);
   color: var(--ink);
   font-family: var(--font-body);
   font-size: 11px;

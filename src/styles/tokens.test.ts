@@ -1,6 +1,8 @@
 // @vitest-environment node
 // src/styles/tokens.test.ts
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
 const css = readFileSync(new URL('./tokens.css', import.meta.url), 'utf8')
@@ -86,5 +88,23 @@ describe('tokens de thème', () => {
         expect(contrast(palette[fg], palette[bg]), `${fg} sur ${bg}`).toBeGreaterThanOrEqual(3)
       }
     })
+  }
+})
+
+it('n’utilise aucune couleur codée en dur dans les CSS Modules', () => {
+  const root = fileURLToPath(new URL('..', import.meta.url))
+  const files: string[] = []
+  const walk = (dir: string) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const path = join(dir, entry.name)
+      if (entry.isDirectory()) walk(path)
+      else if (entry.name.endsWith('.module.css')) files.push(path)
+    }
+  }
+  walk(root)
+  expect(files.length).toBeGreaterThan(10)
+  for (const file of files) {
+    const content = readFileSync(file, 'utf8')
+    expect(content, file).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(/)
   }
 })

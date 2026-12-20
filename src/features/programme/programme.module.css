@@ -132,12 +132,12 @@
 }
 
 .rowItem:active {
-  background-color: rgba(47, 42, 36, 0.045);
+  background-color: color-mix(in srgb, var(--ink) 4.5%, transparent);
 }
 
 @media (hover: hover) {
   .rowItem:hover {
-    background-color: rgba(47, 42, 36, 0.03);
+    background-color: color-mix(in srgb, var(--ink) 3%, transparent);
   }
 }
 

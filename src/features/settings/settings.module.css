@@ -62,7 +62,7 @@
   line-height: 1.15;
   letter-spacing: 0.01em;
   text-decoration: none;
-  box-shadow: 0 3px 0 rgba(47, 42, 36, 0.28);
+  box-shadow: var(--shadow-button);
   -webkit-tap-highlight-color: transparent;
   transition:
     background-color 0.16s ease,
