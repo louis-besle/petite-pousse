@@ -5,7 +5,11 @@ import {
   mergeObjectives,
   objectiveDuplicateKey,
 } from '@/domain/objectives'
-import type { CustomObjectiveInput } from '@/domain/objectives'
+import type {
+  CustomObjectiveInput,
+  ObjectiveImportCandidate,
+  ObjectiveImportIgnoredRow,
+} from '@/domain/objectives'
 import { referential } from '@/domain/referential'
 import type { CustomObjective, Domain, Objective } from '@/domain/types'
 import { db } from './db'
@@ -18,6 +22,12 @@ export class DuplicateObjectiveError extends Error {
 }
 
 const OBJECTIVE_NOT_FOUND_ERROR = 'Objectif introuvable.'
+const IMPORT_DUPLICATE_REASON = 'Déjà présent dans l’application.'
+
+/** Clé unique d’un objectif : domaine et intitulé normalisé. */
+function objectiveDomainKey(domainId: Domain['id'], label: string): string {
+  return `${domainId}\u0000${objectiveDuplicateKey(label)}`
+}
 
 /**
  * Refuse un intitulé déjà porté dans le même domaine, qu’il soit officiel ou
@@ -76,6 +86,61 @@ export async function createCustomObjective(
 
     await db.customObjectives.add(record)
     return record
+  })
+}
+
+/**
+ * Importe des objectifs personnalisés dans une seule transaction. Les doublons
+ * officiels, déjà enregistrés ou répétés dans le lot sont ignorés ; toute autre
+ * erreur de validation ou d’écriture annule l’import complet.
+ */
+export async function importCustomObjectives(
+  candidates: readonly ObjectiveImportCandidate[],
+): Promise<{ imported: CustomObjective[]; ignored: ObjectiveImportIgnoredRow[] }> {
+  return db.transaction('rw', db.customObjectives, async () => {
+    const existing = await db.customObjectives.toArray()
+    const knownKeys = new Set(
+      [...referential.objectives, ...existing].map((objective) =>
+        objectiveDomainKey(objective.domainId, objective.label),
+      ),
+    )
+
+    const baseTime = Date.now()
+    const imported: CustomObjective[] = []
+    const ignored: ObjectiveImportIgnoredRow[] = []
+
+    for (const candidate of candidates) {
+      const cleaned = cleanCustomObjectiveInput(candidate.input)
+      const key = objectiveDomainKey(cleaned.domainId, cleaned.label)
+      if (knownKeys.has(key)) {
+        ignored.push({
+          row: candidate.row,
+          label: cleaned.label,
+          reason: IMPORT_DUPLICATE_REASON,
+        })
+        continue
+      }
+      knownKeys.add(key)
+
+      // Une milliseconde par ligne importée : l’ordre du fichier est conservé
+      // par le tri des objectifs personnalisés.
+      const now = new Date(baseTime + imported.length).toISOString()
+      const record: CustomObjective = {
+        id: `custom-${crypto.randomUUID()}`,
+        competencyId: 'custom',
+        domainId: cleaned.domainId,
+        label: cleaned.label,
+        ageBands: cleaned.ageBands,
+        examples: cleaned.examples,
+        source: CUSTOM_OBJECTIVE_SOURCE,
+        createdAt: now,
+        updatedAt: now,
+      }
+      await db.customObjectives.add(record)
+      imported.push(record)
+    }
+
+    return { imported, ignored }
   })
 }
 
