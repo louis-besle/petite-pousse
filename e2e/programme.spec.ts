@@ -1,5 +1,15 @@
 import { expect, test } from '@playwright/test'
-import { addStudent, captureWithPhoto, openDossier } from './helpers'
+import {
+  IMPORT_FIXTURE,
+  addStudent,
+  captureWithPhoto,
+  countStored,
+  gotoRoute,
+  openDossier,
+  readDb,
+  seedDraft,
+  seedValidation,
+} from './helpers'
 
 test.describe('programme', () => {
   test('filtrer par niveau puis rechercher un objectif met la liste à jour', async ({
@@ -133,5 +143,100 @@ test.describe('programme', () => {
     await expect(page.getByText('Aucun objectif ne correspond.')).toBeVisible()
     await openDossier(page, 'Lina')
     await expect(page.getByText('Compter jusqu’à douze')).toBeVisible()
+  })
+
+  test('importe les objectifs d’un fichier Excel et signale les lignes ignorées', async ({
+    page,
+  }) => {
+    await page.clock.setFixedTime(new Date('2026-11-07T10:00:00'))
+    await addStudent(page, 'Lina', 'MS')
+    await page.getByRole('link', { name: 'Programme', exact: true }).click()
+    await page.getByRole('button', { name: 'Importer des objectifs', exact: true }).click()
+
+    const sheet = page.getByRole('dialog', { name: 'Importer des objectifs' })
+    await expect(sheet).toBeVisible()
+    await expect(
+      sheet.getByRole('link', { name: 'Télécharger le modèle Excel' }),
+    ).toHaveAttribute('href', '/modele-objectifs-petite-pousse.xlsx')
+    await sheet.getByLabel('Fichier Excel à importer').setInputFiles(IMPORT_FIXTURE)
+
+    await expect(sheet.getByText('2 objectifs prêts à être ajoutés')).toBeVisible()
+    const ignored = sheet.getByRole('list', { name: 'Lignes ignorées' })
+    await expect(ignored.getByText(/Ligne 4/)).toContainText(
+      'Déjà présent dans l’application.',
+    )
+    await expect(ignored.getByText(/Ligne 5/)).toContainText('Domaine inconnu')
+
+    await sheet.getByRole('button', { name: 'Importer 2 objectifs', exact: true }).click()
+    await expect(sheet.getByText('2 objectifs importés.')).toBeVisible()
+    await sheet.getByRole('button', { name: 'Terminer', exact: true }).click()
+    await expect(sheet).toBeHidden()
+
+    await page.getByLabel('Rechercher un objectif', { exact: true }).fill('Compter jusqu')
+    await expect(
+      page.getByRole('button', { name: /^Ouvrir l.objectif : Compter jusqu.à douze/ }),
+    ).toBeVisible()
+    expect(await countStored(page, 'customObjectives')).toBe(2)
+  })
+
+  test('masque un objectif, le réaffiche, le démasque et conserve la réussite au dossier', async ({
+    page,
+  }) => {
+    await page.clock.setFixedTime(new Date('2026-11-07T10:00:00'))
+    await addStudent(page, 'Lina', 'MS')
+    const students = await readDb(page, 'students')
+    const studentId = String(students[0]?.id)
+    await seedValidation(page, {
+      studentId,
+      objectiveId: 'lang-geste-07',
+      date: '2026-10-12',
+    })
+
+    await page.getByRole('link', { name: 'Programme', exact: true }).click()
+    await page
+      .getByLabel('Rechercher un objectif', { exact: true })
+      .fill('Tracer des lettres capitales')
+    const row = page.getByRole('button', {
+      name: /^Ouvrir l.objectif : Tracer des lettres capitales/,
+    })
+    await row.click()
+    const sheet = page.getByRole('dialog', { name: /Tracer des lettres capitales/ })
+    await sheet.getByRole('button', { name: 'Masquer l’objectif', exact: true }).click()
+    await expect(page.getByText('Objectif masqué.')).toBeVisible()
+    await expect(row).toHaveCount(0)
+
+    await page
+      .getByRole('button', { name: 'Afficher les masqués (1)', exact: true })
+      .click()
+    await expect(row).toBeVisible()
+    await expect(page.getByText('Masqué', { exact: true })).toBeVisible()
+
+    await seedDraft(page, studentId)
+    await gotoRoute(page, '/capture/objective')
+    await expect(
+      page.getByRole('button', { name: /Tracer des lettres capitales/ }),
+    ).toHaveCount(0)
+
+    await gotoRoute(page, '/programme')
+    await page
+      .getByLabel('Rechercher un objectif', { exact: true })
+      .fill('Tracer des lettres capitales')
+    await page
+      .getByRole('button', { name: 'Afficher les masqués (1)', exact: true })
+      .click()
+    await page
+      .getByRole('button', { name: /^Ouvrir l.objectif : Tracer des lettres capitales/ })
+      .click()
+    const hiddenSheet = page.getByRole('dialog', {
+      name: /Tracer des lettres capitales/,
+    })
+    await expect(hiddenSheet.getByText(/Cet objectif est masqué/)).toBeVisible()
+    await hiddenSheet
+      .getByRole('button', { name: 'Démasquer l’objectif', exact: true })
+      .click()
+    await expect(page.getByText('Objectif démasqué.')).toBeVisible()
+
+    await openDossier(page, 'Lina')
+    await expect(page.getByText('Tracer des lettres capitales.')).toBeVisible()
   })
 })

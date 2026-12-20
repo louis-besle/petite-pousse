@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-import { addStudent, gotoRoute, readDb, seedDraft, seedValidation, waitForActiveNavColors } from './helpers'
+import { addStudent, gotoRoute, readDb, seedDraft, seedValidation, waitForActiveNavColors, IMPORT_FIXTURE } from './helpers'
 
 /**
  * Horloge figée au 7 novembre 2026 : l'année amorcée est toujours 2026-2027 et
@@ -243,6 +243,91 @@ const AUDIT_CASES: AuditCase[] = [
         .getByRole('checkbox', { name: 'Protéger par un mot de passe' })
         .check()
       await expect(page.getByLabel('Mot de passe', { exact: true })).toBeVisible()
+    },
+  },
+  {
+    label: 'import d’objectifs — choix',
+    title: 'Programme · Petite pousse',
+    route: () => '/programme',
+    ready: async (page) => {
+      await page.getByRole('button', { name: 'Importer des objectifs' }).click()
+      await expect(
+        page.getByRole('dialog', { name: 'Importer des objectifs' }),
+      ).toBeVisible()
+    },
+  },
+  {
+    label: 'import d’objectifs — aperçu',
+    title: 'Programme · Petite pousse',
+    route: () => '/programme',
+    ready: async (page) => {
+      await page.getByRole('button', { name: 'Importer des objectifs' }).click()
+      const sheet = page.getByRole('dialog', { name: 'Importer des objectifs' })
+      await expect(sheet).toBeVisible()
+      await sheet.getByLabel('Fichier Excel à importer').setInputFiles(IMPORT_FIXTURE)
+      await expect(
+        sheet.getByText('2 objectifs prêts à être ajoutés'),
+      ).toBeVisible()
+    },
+  },
+  {
+    label: 'import d’objectifs — résultat',
+    title: 'Programme · Petite pousse',
+    route: () => '/programme',
+    ready: async (page) => {
+      await page.getByRole('button', { name: 'Importer des objectifs' }).click()
+      const sheet = page.getByRole('dialog', { name: 'Importer des objectifs' })
+      await expect(sheet).toBeVisible()
+      await sheet.getByLabel('Fichier Excel à importer').setInputFiles(IMPORT_FIXTURE)
+      await expect(
+        sheet.getByText('2 objectifs prêts à être ajoutés'),
+      ).toBeVisible()
+      await sheet
+        .getByRole('button', { name: 'Importer 2 objectifs', exact: true })
+        .click()
+      await expect(sheet.getByText('2 objectifs importés.')).toBeVisible()
+    },
+  },
+  {
+    label: 'programme — masqués affichés',
+    title: 'Programme · Petite pousse',
+    route: () => '/programme',
+    ready: async (page) => {
+      await page
+        .getByRole('button', { name: /^Ouvrir l’objectif :/ })
+        .first()
+        .click()
+      await page
+        .getByRole('button', { name: 'Masquer l’objectif', exact: true })
+        .click()
+      await page
+        .getByRole('button', { name: 'Afficher les masqués (1)', exact: true })
+        .click()
+      await expect(page.getByText('Masqué', { exact: true })).toBeVisible()
+    },
+  },
+  {
+    label: 'fiche objectif masqué',
+    title: 'Programme · Petite pousse',
+    route: () => '/programme',
+    ready: async (page) => {
+      await page
+        .getByRole('button', { name: /^Ouvrir l’objectif :/ })
+        .first()
+        .click()
+      await page
+        .getByRole('button', { name: 'Masquer l’objectif', exact: true })
+        .click()
+      await page
+        .getByRole('button', { name: 'Afficher les masqués (1)', exact: true })
+        .click()
+      await page
+        .getByRole('button', { name: /^Ouvrir l’objectif :/ })
+        .first()
+        .click()
+      await expect(
+        page.getByRole('dialog').getByText(/Cet objectif est masqué/),
+      ).toBeVisible()
     },
   },
 ]
