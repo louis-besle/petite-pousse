@@ -340,11 +340,18 @@ async function resetFocus(page: Page): Promise<void> {
   })
 }
 
-async function expectNoAxeViolations(page: Page, label: string): Promise<void> {
+async function expectNoAxeViolations(
+  page: Page,
+  label: string,
+  colorScheme?: 'light' | 'dark',
+): Promise<void> {
   // Même précaution que dans le smoke WebKit : aucune animation ou transition
   // ne doit être capturée à mi-parcours, et l'onglet actif doit avoir ses
   // couleurs finales avant le calcul de contraste.
-  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.emulateMedia({
+    reducedMotion: 'reduce',
+    ...(colorScheme === undefined ? {} : { colorScheme }),
+  })
   await waitForActiveNavColors(page)
 
   const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze()
@@ -362,15 +369,17 @@ async function expectNoAxeViolations(page: Page, label: string): Promise<void> {
 }
 
 test.describe('conformité WCAG 2.1/2.2 AA', () => {
-  for (const auditCase of AUDIT_CASES) {
-    test(`écran « ${auditCase.label} » sans violation axe`, async ({ page }) => {
-      const seeded = await seed(page)
-      await gotoRoute(page, auditCase.route(seeded))
-      await auditCase.ready(page, seeded)
-
-      await expect(page).toHaveTitle(auditCase.title)
-      await expectNoAxeViolations(page, auditCase.label)
-    })
+  for (const colorScheme of ['light', 'dark'] as const) {
+    for (const auditCase of AUDIT_CASES) {
+      test(`écran « ${auditCase.label} » (${colorScheme}) sans violation axe`, async ({ page }) => {
+        await page.emulateMedia({ colorScheme })
+        const seeded = await seed(page)
+        await gotoRoute(page, auditCase.route(seeded))
+        await auditCase.ready(page, seeded)
+        await expect(page).toHaveTitle(auditCase.title)
+        await expectNoAxeViolations(page, `${auditCase.label} (${colorScheme})`, colorScheme)
+      })
+    }
   }
 })
 

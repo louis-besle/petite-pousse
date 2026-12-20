@@ -48,12 +48,19 @@ async function seed(page: Page): Promise<Seed> {
 }
 
 /** Échoue en listant chaque violation, pour que le rapport CI soit actionnable. */
-async function expectNoAxeViolations(page: Page, label: string): Promise<void> {
+async function expectNoAxeViolations(
+  page: Page,
+  label: string,
+  colorScheme?: 'light' | 'dark',
+): Promise<void> {
   // Axe peut surprendre une animation ou une transition en cours et calculer
   // un contraste transitoire qui n'existe pas à l'état stable. On force le
   // rendu « mouvement réduit », puis on attend les couleurs finales de
   // l'onglet actif avant le scan.
-  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.emulateMedia({
+    reducedMotion: 'reduce',
+    ...(colorScheme === undefined ? {} : { colorScheme }),
+  })
   await waitForActiveNavColors(page)
 
   const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze()
@@ -268,11 +275,18 @@ test.describe('WebKit — parcours iPhone', () => {
       },
     ]
 
-    for (const auditCase of cases) {
-      await gotoRoute(page, auditCase.route)
-      await auditCase.ready()
-      await expect(page).toHaveTitle(auditCase.title)
-      await expectNoAxeViolations(page, auditCase.label)
+    for (const colorScheme of ['light', 'dark'] as const) {
+      for (const auditCase of cases) {
+        await page.emulateMedia({ colorScheme })
+        await gotoRoute(page, auditCase.route)
+        await auditCase.ready()
+        await expect(page).toHaveTitle(auditCase.title)
+        await expectNoAxeViolations(
+          page,
+          `${auditCase.label} (${colorScheme})`,
+          colorScheme,
+        )
+      }
     }
   })
 })

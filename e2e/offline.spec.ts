@@ -21,6 +21,9 @@ test.describe('hors ligne', () => {
       page.getByRole('heading', { level: 1, name: /^Bonjour/ }),
     ).toBeVisible()
 
+    // Le thème sombre choisi en ligne doit survivre à la coupure réseau.
+    await page.evaluate(() => localStorage.setItem('theme-preference', 'dark'))
+
     // Le bundle de production n'expose jamais la base aux scripts de la page :
     // `window.__petitePousseDb` est réservé au serveur de développement.
     expect(await page.evaluate(() => '__petitePousseDb' in window)).toBe(false)
@@ -46,6 +49,7 @@ test.describe('hors ligne', () => {
       page.getByRole('button', { name: /Prendre une photo/ }),
     ).toBeVisible()
     await expect(page.getByText('Aucun élève dans la classe')).toBeVisible()
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
 
     // Le modèle Excel et le lecteur de classeur restent disponibles hors ligne.
     const template = await page.evaluate(async () => {
