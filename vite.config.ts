@@ -67,7 +67,7 @@ export default defineConfig({
       workbox: {
         // `ttf` : les fontes embarquées dans les PDF doivent être disponibles
         // hors ligne pour que la génération fonctionne sans réseau.
-        globPatterns: ['**/*.{js,css,html,svg,png,ttf,woff,woff2,ico}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,ttf,woff,woff2,ico,xlsx}'],
         // Les icônes publiques sont déjà déclarées dans `includeAssets` :
         // on les retire du glob pour ne pas les précacher deux fois.
         globIgnores: [
