@@ -2,21 +2,21 @@
 
 **Application :** Petite pousse (nom définitif ; audit conduit sous le nom de travail « Carnet de réussites »).  
 **Date de l’audit :** 7 novembre 2026  
-**Révision :** 16 novembre 2026 (référentiel `2026.2.0`, navigation Classe / Programme / Bilans)  
-**Version auditée :** `main` au 16 novembre 2026 (référentiel `2026.2.0`), contrôles automatisés rejoués sur l’arbre de travail du même jour  
+**Révision :** 20 décembre 2026 (import d’objectifs Excel et masquage des objectifs ; précédente révision : 16 novembre 2026, référentiel `2026.2.0` et navigation Classe / Programme / Bilans)  
+**Version auditée :** arbre de travail au 20 décembre 2026 (référentiel `2026.2.0`), contrôles automatisés rejoués le même jour  
 **Normes de référence :** WCAG 2.1 AA, WCAG 2.2 AA, RGAA 4.1.2
 
 ## 1. Synthèse
 
 **Verdict : partiellement conforme.**
 
-> **Révision du 16 novembre 2026.** Les 19 états (28 tests Chromium) et les
-> 6 parcours WebKit ont été rejoués après les évolutions de navigation et le
-> passage au référentiel `2026.2.0` : aucune violation axe A/AA. Les
-> vérifications manuelles ci-dessous restent celles du 7 novembre 2026 ; elles
-> n’ont pas été rejouées sur appareil physique.
+> **Révision du 20 décembre 2026.** Les 24 états (34 tests Chromium) et les
+> 6 parcours WebKit ont été rejoués après l’ajout de l’import d’objectifs Excel
+> et du masquage des objectifs : aucune violation axe A/AA. Les vérifications
+> manuelles ci-dessous restent celles du 7 novembre 2026 ; elles n’ont pas été
+> rejouées sur appareil physique.
 
-- **WCAG 2.1 / 2.2 A et AA :** aucune violation détectée par axe sur les **19 états audités** (13 écrans et 6 feuilles modales). Les vérifications clavier, focus, contraste, reflow, espacement du texte, orientation et mouvement réduit passent. Un contrôle complémentaire est rejoué sur **WebKit**, le moteur de Safari sur iPhone et iPad.
+- **WCAG 2.1 / 2.2 A et AA :** aucune violation détectée par axe sur les **24 états audités** (14 écrans et 10 feuilles modales). Les vérifications clavier, focus, contraste, reflow, espacement du texte, orientation et mouvement réduit passent. Un contrôle complémentaire est rejoué sur **WebKit**, le moteur de Safari sur iPhone et iPad.
 - **RGAA 4.1.2 :** les 106 critères ont été examinés. **57 sont conformes**, **47 sont non applicables** (aucune vidéo, aucun tableau, aucun cadre, etc.), **1 est partiel** et **1 est non conforme** :
   - **7.1** — compatibilité avec les technologies d’assistance : testée sur Chromium et WebKit, mais **aucune matrice VoiceOver / TalkBack n’a encore été exécutée sur appareil réel**. Le protocole est prêt : [`PROTOCOLE-LECTEURS-ECRAN.md`](./PROTOCOLE-LECTEURS-ECRAN.md) ;
   - **13.3** — le PDF généré n’est **pas un PDF balisé** : le critère reste **non conforme**. L’aperçu HTML A4 équivalent, annoncé à l’écran, est la version accessible et la mesure compensatoire.
@@ -37,6 +37,7 @@
 | Dossier de l’élève | `/students/:studentId` |
 | Gestion des élèves | `/students` |
 | Programme | `/programme` |
+| Programme — masqués affichés | `/programme` (pastille **Afficher les masqués (N)** activée) |
 | Bilans | `/bilans` |
 | Aperçu du bilan A4 | `/bilans/:studentId?period=1&year=2026-2027` |
 | Profil | `/settings` |
@@ -57,6 +58,10 @@ de l’enseignante ; les routes correspondantes restent auditées ci-dessus.
 | Confirmation de suppression | « Supprimer Léa » |
 | Dates de bilan | « Modifier la date de changement » |
 | Notice de confidentialité | « Relire la notice » |
+| Fiche objectif masqué | Ligne du programme après **Afficher les masqués** |
+| Import d’objectifs — choix | Bouton **Importer des objectifs** |
+| Import d’objectifs — aperçu | Fichier `.xlsx` choisi dans la feuille |
+| Import d’objectifs — résultat | Bouton **Importer N objectifs** |
 
 ### Environnement
 
@@ -80,8 +85,8 @@ de l’enseignante ; les routes correspondantes restent auditées ci-dessus.
 
 ### axe
 
-- **19 états audités**, **0 violation** WCAG A/AA.
-- Les 28 tests E2E d’accessibilité passent : `e2e/a11y.spec.ts`.
+- **24 états audités**, **0 violation** WCAG A/AA. La révision du 20 décembre 2026 ajoute les cinq états de l’import et du masquage : import choix / aperçu / résultat, programme avec masqués affichés et fiche objectif masqué.
+- Les 34 tests E2E d’accessibilité passent : `e2e/a11y.spec.ts`.
 - Un seul résultat **incomplet** subsiste, sur la notice de confidentialité : axe ne peut pas calculer le contraste lorsqu’une feuille modale recouvre la page. Vérification manuelle : texte atténué `#6b6154` sur papier `#fbf6ec` = **5,63:1**, conforme.
 
 ### WebKit — preuve complémentaire
@@ -231,8 +236,8 @@ La matrice détaillée, avec le statut et la justification de chaque critère, e
 
 ## 9. Reproduction
 
-Révision automatisée du **16 novembre 2026** : les commandes ci-dessous ont été
-rejouées sur `main` (référentiel `2026.2.0`).
+Révision automatisée du **20 décembre 2026** : les commandes ci-dessous ont été
+rejouées sur l’arbre de travail du 20 décembre 2026 (référentiel `2026.2.0`).
 
 ```bash
 # Audit WCAG complet (écrans, feuilles, clavier, reflow, mouvement) — Chromium
@@ -242,11 +247,13 @@ npm run test:e2e -- a11y.spec.ts --project=chromium
 npx playwright install webkit
 npx playwright test --project=webkit
 
-# Suite unitaire, lint, types et build
+# Suite unitaire, lint, types, référentiel, build et hors ligne
 npm run test:run
 npm run lint
 npm run typecheck
+npm run referential:check
 npm run build
+npm run test:e2e:offline
 ```
 
 Le protocole manuel VoiceOver / TalkBack, avec les 12 étapes et le modèle de

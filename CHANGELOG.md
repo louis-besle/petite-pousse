@@ -7,11 +7,38 @@ applique le [versionnage sémantique](https://semver.org/lang/fr/).
 
 ## [Unreleased]
 
+### Ajouté
+
+- **Import d’objectifs depuis un modèle Excel** : depuis **Programme**, le
+  bouton **Importer des objectifs** permet de télécharger le modèle
+  `modele-objectifs-petite-pousse.xlsx` et d’importer des objectifs
+  personnalisés depuis un fichier `.xlsx` (5 Mo et 1 000 lignes maximum,
+  feuille **Objectifs**). Un aperçu annonce les objectifs prêts à être ajoutés
+  et liste les lignes ignorées avec leur numéro et leur motif. L’import est
+  partiel et transactionnel : seules les lignes valides sont ajoutées, les
+  doublons et les lignes invalides sont signalés dans le rapport final. Le
+  modèle Excel reste disponible hors ligne.
+- **Masquage individuel des objectifs** : la fiche d’un objectif propose
+  **Masquer l’objectif** ou **Démasquer l’objectif**. Un objectif masqué
+  disparaît du programme et n’est plus proposé à la capture ; la pastille
+  **Afficher les masqués (N)** de **Programme** le réaffiche avec la marque
+  **Masqué**, sans validation rapide. Les réussites déjà enregistrées restent
+  dans les dossiers et les bilans.
+- **Compatibilité sauvegarde v3** : les sauvegardes incluent désormais les
+  objectifs masqués (`hiddenObjectives`) dans un format de schéma v3. Les
+  sauvegardes v1 et v2 restent restaurables, avec une liste d’objectifs masqués
+  vide.
+
 ### Modifié
 
 - **Classe** : la bannière **« Sauvegarde conseillée »** disparaît de l’écran
   d’accueil. Le rappel de sauvegarde reste visible dans la carte **Sauvegarde**
   du profil.
+
+### Tests
+
+- 446 tests unitaires, 60 parcours E2E (54 Chromium, 6 WebKit) et 1 test de
+  rechargement hors ligne ; vérifications locales vertes le 20 décembre 2026.
 
 ## [1.2.0] - 2026-11-17
 
