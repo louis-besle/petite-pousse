@@ -88,6 +88,7 @@ export function BilanSheet({ model, meta }: BilanSheetProps) {
     <div className={styles.viewport}>
       <article
         className={styles.sheet}
+        data-theme="light"
         aria-label={`Aperçu de la feuille A4 de ${model.student.firstName}`}
       >
         <header className={styles.sheetHeader}>

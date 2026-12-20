@@ -4,11 +4,16 @@ Application locale de suivi des compétences pour une classe de maternelle (PS, 
 
 ## État
 
-Version applicative **1.3.0**, publiée en production : <https://carnet-de-reussites.vercel.app>
+Version applicative **1.4.1**, publiée en production : <https://carnet-de-reussites.vercel.app>
 
 Dépôt : <https://github.com/louis-besle/petite-pousse>
 
-PWA installable et utilisable hors ligne, couverte par **446 tests unitaires**, **60 parcours E2E** (**54 Chromium** et **6 WebKit**) et **1 test de rechargement hors ligne** — compteurs au 20 décembre 2026.
+PWA installable et utilisable hors ligne, couverte par **476 tests unitaires**, **90 parcours E2E** (**84 Chromium** et **6 WebKit**) et **1 test de rechargement hors ligne** — compteurs au 20 décembre 2026.
+
+### Nouveautés de la 1.4
+
+- **Mode sombre** : dans **Profil → Apparence**, choisissez **Comme l’appareil** (par défaut), **Clair** ou **Sombre**. Le thème suit le réglage de l’appareil en direct, s’applique dès le premier affichage et reste propre à chaque appareil, hors sauvegarde. L’aperçu A4 et les PDF restent sur papier blanc.
+- **Accessibilité** : les 24 états audités sont contrôlés par axe dans les deux thèmes sur Chromium, et les 4 écrans principaux dans les deux thèmes sur WebKit.
 
 ### Nouveautés de la 1.3
 
@@ -25,7 +30,7 @@ PWA installable et utilisable hors ligne, couverte par **446 tests unitaires**, 
 - **Bilans** : la période et l’année choisies sont conservées dans l’URL et restent sélectionnées au retour depuis l’aperçu d’un élève, y compris avec le bouton Retour du navigateur.
 - **Accessibilité** : contraste de la navigation stabilisé et scans axe fiabilisés sur WebKit.
 
-Les nouveaux travaux se fusionnent dans `dev`, la branche d’intégration ; `main` porte la dernière release publiée, la **1.3.0** (tag `v1.3.0`), et reçoit `dev` au moment de chaque publication.
+Les nouveaux travaux se fusionnent dans `dev`, la branche d’intégration ; `main` porte la dernière release publiée, la **1.4.1** (tag `v1.4.1`), et reçoit `dev` au moment de chaque publication.
 
 ### Nouveautés de la v1.1
 
@@ -44,6 +49,7 @@ Les nouveaux travaux se fusionnent dans `dev`, la branche d’intégration ; `ma
 - **Bilans** : deux bilans par année scolaire, choix de la période et de l’année, aperçu A4 fidèle, export PDF individuel, partage natif sur mobile et génération d’un ZIP contenant un PDF par élève.
 - **Sauvegarde** : export ZIP de toutes les années, réussites et photos, avec protection facultative par mot de passe (AES-256-GCM, PBKDF2-SHA256). La restauration remplace les données existantes après confirmation. Un panneau indique l’espace utilisé, le quota et permet de demander la persistance du stockage.
 - **Réglages** : école, classe, enseignante, années scolaires et dates des deux périodes.
+- **Apparence** : mode clair, sombre ou **Comme l’appareil** (choix par défaut), réglable dans **Profil → Apparence**. Le thème s’applique immédiatement, reste propre à l’appareil et n’est pas inclus dans les sauvegardes ; l’aperçu A4 et les PDF restent toujours blancs.
 - **PWA** : installation sur iPhone, iPad, Android et ordinateur, fonctionnement hors ligne et routage par hash sans réécriture serveur.
 
 ## Données et confidentialité
@@ -98,7 +104,7 @@ Deux réserves subsistent :
 - **RGAA 7.1** : la matrice VoiceOver/TalkBack n’a pas encore été exécutée sur appareils réels. Le protocole est prêt dans `docs/accessibility/PROTOCOLE-LECTEURS-ECRAN.md`.
 - **RGAA 13.3** : le PDF n’est pas balisé. L’aperçu HTML A4 est la version accessible de référence.
 
-L’audit a été révisé le **20 décembre 2026** après l’ajout de l’import d’objectifs Excel et du masquage des objectifs (précédente révision le 16 novembre 2026 pour le référentiel `2026.2.0` et la navigation actuelle). Les 24 états et les 6 parcours WebKit ont été rejoués sans violation axe A/AA.
+L’audit a été révisé le **20 décembre 2026** après l’ajout de l’import d’objectifs Excel, du masquage des objectifs et du mode sombre (précédente révision le 16 novembre 2026 pour le référentiel `2026.2.0` et la navigation actuelle). Les 24 états sont désormais scannés par axe dans les deux thèmes sur Chromium (48 scans) et les 4 écrans principaux dans les deux thèmes sur WebKit (8 scans), sans violation A/AA ; les 6 tests WebKit passent.
 
 ## Limites connues
 
@@ -111,6 +117,7 @@ L’audit a été révisé le **20 décembre 2026** après l’ajout de l’impo
 - **Aperçu A4 sur petit écran** : à 320 px, la feuille est réduite et le texte devient petit ; le zoom du navigateur reste nécessaire.
 - **Import Excel** : seuls les fichiers `.xlsx` du modèle `modele-objectifs-petite-pousse.xlsx` (feuille **Objectifs**) sont acceptés. L’import est partiel, n’ajoute que de nouveaux objectifs (pas de mise à jour) et les lignes ignorées doivent être corrigées puis réimportées.
 - **Masquage local** : masquer un objectif est un réglage local, conservé dans la sauvegarde v3 ; cela ne supprime ni l’objectif personnalisé, ni les réussites déjà enregistrées.
+- **Barre d’état iOS** : la PWA conserve `apple-mobile-web-app-status-bar-style="default"`. La couleur `theme-color` suit le thème affiché, mais sur les anciens iOS la barre d’état peut rester claire en thème sombre.
 - **Fonctionnalités absentes** : import CSV des élèves, statistiques de classe et PDF combiné du lot.
 - **Identifiant historique** : `carnet-de-reussites` reste utilisé pour la base IndexedDB, les sauvegardes et l’URL de production afin de préserver les données déjà saisies.
 

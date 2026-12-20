@@ -2,7 +2,7 @@
 
 **Application :** Petite pousse (nom définitif ; audit conduit sous le nom de travail « Carnet de réussites »).  
 **Date de l’audit :** 7 novembre 2026  
-**Révision :** 20 décembre 2026 (import d’objectifs Excel et masquage des objectifs ; précédente révision : 16 novembre 2026, référentiel `2026.2.0` et navigation Classe / Programme / Bilans)  
+**Révision :** 20 décembre 2026 (import d’objectifs Excel, masquage des objectifs et mode sombre ; précédente révision : 16 novembre 2026, référentiel `2026.2.0` et navigation Classe / Programme / Bilans)  
 **Version auditée :** arbre de travail au 20 décembre 2026 (référentiel `2026.2.0`), contrôles automatisés rejoués le même jour  
 **Normes de référence :** WCAG 2.1 AA, WCAG 2.2 AA, RGAA 4.1.2
 
@@ -10,13 +10,17 @@
 
 **Verdict : partiellement conforme.**
 
-> **Révision du 20 décembre 2026.** Les 24 états (34 tests Chromium) et les
-> 6 parcours WebKit ont été rejoués après l’ajout de l’import d’objectifs Excel
-> et du masquage des objectifs : aucune violation axe A/AA. Les vérifications
+> **Révision du 20 décembre 2026.** Les scans axe couvrent désormais les deux
+> thèmes : les 24 états sont audités en clair et en sombre sur Chromium
+> (48 scans, 58 tests dans `e2e/a11y.spec.ts`) et les 4 écrans principaux en
+> clair et en sombre sur WebKit (8 scans), après l’ajout de l’import
+> d’objectifs Excel, du masquage des objectifs et du mode sombre : aucune
+> violation axe A/AA. Le contraste des tokens des deux palettes est également
+> vérifié par le test unitaire `src/styles/tokens.test.ts`. Les vérifications
 > manuelles ci-dessous restent celles du 7 novembre 2026 ; elles n’ont pas été
 > rejouées sur appareil physique.
 
-- **WCAG 2.1 / 2.2 A et AA :** aucune violation détectée par axe sur les **24 états audités** (14 écrans et 10 feuilles modales). Les vérifications clavier, focus, contraste, reflow, espacement du texte, orientation et mouvement réduit passent. Un contrôle complémentaire est rejoué sur **WebKit**, le moteur de Safari sur iPhone et iPad.
+- **WCAG 2.1 / 2.2 A et AA :** aucune violation détectée par axe sur les **24 états audités** (14 écrans et 10 feuilles modales), en thème clair comme en thème sombre. Les vérifications clavier, focus, contraste, reflow, espacement du texte, orientation et mouvement réduit passent. Un contrôle complémentaire est rejoué sur **WebKit**, le moteur de Safari sur iPhone et iPad, dans les deux thèmes.
 - **RGAA 4.1.2 :** les 106 critères ont été examinés. **57 sont conformes**, **47 sont non applicables** (aucune vidéo, aucun tableau, aucun cadre, etc.), **1 est partiel** et **1 est non conforme** :
   - **7.1** — compatibilité avec les technologies d’assistance : testée sur Chromium et WebKit, mais **aucune matrice VoiceOver / TalkBack n’a encore été exécutée sur appareil réel**. Le protocole est prêt : [`PROTOCOLE-LECTEURS-ECRAN.md`](./PROTOCOLE-LECTEURS-ECRAN.md) ;
   - **13.3** — le PDF généré n’est **pas un PDF balisé** : le critère reste **non conforme**. L’aperçu HTML A4 équivalent, annoncé à l’écran, est la version accessible et la mesure compensatoire.
@@ -85,13 +89,14 @@ de l’enseignante ; les routes correspondantes restent auditées ci-dessus.
 
 ### axe
 
-- **24 états audités**, **0 violation** WCAG A/AA. La révision du 20 décembre 2026 ajoute les cinq états de l’import et du masquage : import choix / aperçu / résultat, programme avec masqués affichés et fiche objectif masqué.
-- Les 34 tests E2E d’accessibilité passent : `e2e/a11y.spec.ts`.
+- **24 états audités** dans les deux thèmes (clair et sombre), soit **48 scans**, **0 violation** WCAG A/AA sur Chromium. La révision du 20 décembre 2026 ajoute les cinq états de l’import et du masquage : import choix / aperçu / résultat, programme avec masqués affichés et fiche objectif masqué, ainsi que les scans en thème sombre.
+- Les **58 tests** E2E d’accessibilité passent : `e2e/a11y.spec.ts` (48 scans axe dans les deux thèmes et 10 vérifications clavier, focus, reflow, mouvement réduit et cibles tactiles).
+- Le contraste des tokens des deux palettes (paires texte/fond et éléments d’interface) est vérifié par le test unitaire `src/styles/tokens.test.ts`.
 - Un seul résultat **incomplet** subsiste, sur la notice de confidentialité : axe ne peut pas calculer le contraste lorsqu’une feuille modale recouvre la page. Vérification manuelle : texte atténué `#6b6154` sur papier `#fbf6ec` = **5,63:1**, conforme.
 
 ### WebKit — preuve complémentaire
 
-`e2e/webkit.spec.ts` rejoue dans WebKit, au format iPhone 13 (390 × 844, tactile), les parcours critiques : chargement et titre, classe, filtre du programme, validation d’une capture, aperçu HTML du bilan et analyse axe des écrans principaux. Aucune violation WCAG A/AA n’y est détectée.
+`e2e/webkit.spec.ts` (6 tests) rejoue dans WebKit, au format iPhone 13 (390 × 844, tactile), les parcours critiques : chargement et titre, classe, filtre du programme, validation d’une capture, aperçu HTML du bilan et analyse axe des 4 écrans principaux (Classe, Programme, Dossier, Bilans) dans les deux thèmes, soit 8 scans. Aucune violation WCAG A/AA n’y est détectée.
 
 Les scans axe attendent désormais que l’onglet actif de la navigation ait ses couleurs finales avant l’analyse, afin de ne pas capturer le contraste transitoire que WebKit peut exposer pendant un changement d’état.
 
@@ -127,7 +132,7 @@ DOM rendu contrôlé sur `/`, `/programme`, `/bilans`, `/settings` et `/students
 | Rose profond sur rose doux | 4,67:1 |
 | Ciel profond sur ciel doux | 5,10:1 |
 
-Tous les textes atteignent **4,5:1** ; les composants d’interface et éléments graphiques atteignent **3:1**.
+Tous les textes atteignent **4,5:1** ; les composants d’interface et éléments graphiques atteignent **3:1**. Le test unitaire `src/styles/tokens.test.ts` vérifie automatiquement ces seuils sur les palettes claire et sombre, y compris les couleurs translucides composées.
 
 ## 5. Vérifications manuelles
 

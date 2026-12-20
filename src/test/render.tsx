@@ -1,6 +1,7 @@
 import { render } from '@testing-library/react'
 import { RouterProvider, createMemoryRouter } from 'react-router-dom'
 import { routes } from '@/router'
+import { ThemeController } from '@/ui/ThemeController'
 import { ToastProvider } from '@/ui/ToastProvider'
 
 export interface RenderAppOptions {
@@ -16,6 +17,7 @@ export function renderApp({ route }: RenderAppOptions) {
   const router = createMemoryRouter(routes, { initialEntries: [route] })
   const result = render(
     <ToastProvider>
+      <ThemeController />
       <RouterProvider router={router} />
     </ToastProvider>,
   )

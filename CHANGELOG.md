@@ -7,6 +7,32 @@ applique le [versionnage sémantique](https://semver.org/lang/fr/).
 
 ## [Unreleased]
 
+## [1.4.1] - 2026-12-20
+
+### Ajouté
+
+- **Mode sombre** : l’application propose trois choix dans **Profil → Apparence** —
+  **Comme l’appareil** (par défaut), **Clair** et **Sombre**. Le thème s’applique
+  immédiatement et dès le premier affichage, sans éclair blanc ; en mode
+  **Comme l’appareil**, il suit en direct le réglage du système. Le choix
+  persiste localement sur l’appareil (`localStorage`, clé `theme-preference`)
+  sans être inclus dans les sauvegardes. L’aperçu A4 et les PDF restent toujours
+  sur papier blanc.
+
+### Modifié
+
+- **Thème** : les couleurs, ombres et voiles des CSS Modules passent par les
+  tokens au lieu de valeurs codées en dur, et `meta[name="theme-color"]` suit
+  dynamiquement le thème affiché.
+
+### Tests
+
+- 476 tests unitaires (47 fichiers), 90 parcours E2E (84 Chromium, 6 WebKit) et
+  1 test de rechargement hors ligne ; scans axe des 24 états dans les deux thèmes
+  sur Chromium (48 scans, 58 tests dans `e2e/a11y.spec.ts`) et des 4 écrans
+  principaux dans les deux thèmes sur WebKit (8 scans, 6 tests), test unitaire de
+  contraste des tokens ; vérifications locales vertes le 20 décembre 2026.
+
 ## [1.3.0] - 2026-12-20
 
 ### Ajouté
@@ -188,7 +214,8 @@ Cette release correspond à l'état déployé au commit `d2a2588`, avant l'incr�
 v1.1. Le champ `version` de `package.json` était encore à `0.0.0` ; le versionnage
 sémantique démarre avec la 1.1.0.
 
-[Unreleased]: https://github.com/louis-besle/petite-pousse/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/louis-besle/petite-pousse/compare/v1.4.1...HEAD
+[1.4.1]: https://github.com/louis-besle/petite-pousse/compare/v1.3.0...v1.4.1
 [1.3.0]: https://github.com/louis-besle/petite-pousse/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/louis-besle/petite-pousse/compare/v1.1.1...v1.2.0
 [1.1.1]: https://github.com/louis-besle/petite-pousse/compare/v1.1.0...v1.1.1

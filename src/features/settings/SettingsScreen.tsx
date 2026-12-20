@@ -22,6 +22,7 @@ import { LoadingText } from '@/ui/LoadingText'
 import { ScreenHeader } from '@/ui/ScreenHeader'
 import { Sheet } from '@/ui/Sheet'
 import { useToast } from '@/ui/useToast'
+import { AppearanceSection } from './AppearanceSection'
 import { BackupPanel } from './BackupPanel'
 import { StoragePanel } from './StoragePanel'
 import styles from './settings.module.css'
@@ -355,6 +356,8 @@ export function SettingsScreen() {
           Gérer les élèves
         </Link>
       </section>
+
+      <AppearanceSection />
 
       {settings === undefined ? (
         error ? (

@@ -28,14 +28,14 @@
 .button[data-variant='primary'] {
   background-color: var(--terra);
   color: var(--ink);
-  box-shadow: 0 3px 0 rgba(47, 42, 36, 0.16);
+  box-shadow: var(--shadow-button);
 }
 
 /* Encre, texte crème : 13.48:1. */
 .button[data-variant='dark'] {
   background-color: var(--ink);
   color: var(--cream);
-  box-shadow: 0 3px 0 rgba(47, 42, 36, 0.28);
+  box-shadow: var(--shadow-button);
 }
 
 /* Carte crème, texte atténué : 5.92:1. */
@@ -51,7 +51,7 @@
 .button[data-variant='danger'] {
   background-color: color-mix(in srgb, var(--blush-ink) 80%, var(--ink));
   color: var(--cream);
-  box-shadow: 0 3px 0 rgba(47, 42, 36, 0.22);
+  box-shadow: var(--shadow-button);
 }
 
 .button:focus-visible {

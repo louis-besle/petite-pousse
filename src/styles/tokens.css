@@ -1,4 +1,22 @@
 :root {
+  /* Typographie */
+  --font-title: 'Fraunces', Georgia, 'Times New Roman', serif;
+  --font-body: 'Nunito', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+  /* Rayons */
+  --radius-sm: 12px;
+  --radius-md: 20px;
+  --radius-lg: 24px;
+  --radius-xl: 28px;
+  --radius-pill: 999px;
+
+  /* Cibles tactiles */
+  --tap-target: 44px;
+}
+
+:root, [data-theme='light'] {
+  color-scheme: light;
+
   /* Papier et encre */
   --paper: #fbf6ec;
   --cream: #fff8ee;
@@ -9,6 +27,7 @@
   --line: #eadcc6;
   /* Bordure des composants interactifs : 3,59:1 sur la carte. */
   --line-strong: #a08054;
+  --line-dashed: #d8c7ad;
 
   /* Accents */
   --terra: #d9765b;
@@ -52,22 +71,71 @@
   /* 5,6:1 sur --d-evar-soft, comme les autres encres de domaine. */
   --d-evar-ink: #8a3f5c;
 
-  /* Typographie */
-  --font-title: 'Fraunces', Georgia, 'Times New Roman', serif;
-  --font-body: 'Nunito', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-
-  /* Rayons */
-  --radius-sm: 12px;
-  --radius-md: 20px;
-  --radius-lg: 24px;
-  --radius-xl: 28px;
-  --radius-pill: 999px;
-
   /* Ombres */
+  --scrim: rgba(20, 16, 12, 0.55);
   --shadow-card: 0 2px 0 rgba(47, 42, 36, 0.035);
   --shadow-sheet: 0 18px 40px rgba(47, 42, 36, 0.14);
   --shadow-float: 0 10px 24px rgba(47, 42, 36, 0.16);
+  --shadow-button: 0 3px 0 rgba(47, 42, 36, 0.24);
+  --shadow-toast: 0 14px 30px rgba(47, 42, 36, 0.24);
+}
 
-  /* Cibles tactiles */
-  --tap-target: 44px;
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --paper: #181411;
+  --cream: #1f1a15;
+  --card: #252019;
+  --ink: #f4ead8;
+  --muted: #cfc1ac;
+  --faint: #a4947d;
+  --line: #3d3329;
+  --line-strong: #b3966e;
+  --line-dashed: #5c4c3c;
+
+  --terra: #a84430;
+  --terra-dark: #c26a52;
+  --terra-deep: #f0a58c;
+  --sage: #7fae76;
+  --sage-soft: #243024;
+  --sage-ink: #a6d39a;
+  --sage-pale: #2a3a28;
+  --mustard: #e7b65c;
+  --mustard-soft: #362b19;
+  --mustard-ink: #f0c775;
+  --sky: #8fb3c7;
+  --sky-soft: #1f2c32;
+  --sky-ink: #a3d0e4;
+  --blush: #e9a6a0;
+  --blush-soft: #382321;
+  --blush-ink: #f4a79f;
+
+  --d-langage: #7fae76;
+  --d-langage-soft: #243024;
+  --d-langage-ink: #a6d39a;
+  --d-maths: #7fb3cc;
+  --d-maths-soft: #1f2c32;
+  --d-maths-ink: #a3d0e4;
+  --d-corps: #e0876c;
+  --d-corps-soft: #3a241f;
+  --d-corps-ink: #f2a48c;
+  --d-arts: #e0b05a;
+  --d-arts-soft: #382f1a;
+  --d-arts-ink: #f0c878;
+  --d-temps: #c69372;
+  --d-temps-soft: #33271f;
+  --d-temps-ink: #dfb391;
+  --d-vivant: #9cb36c;
+  --d-vivant-soft: #2a3220;
+  --d-vivant-ink: #bcd18f;
+  --d-evar: #cf86a4;
+  --d-evar-soft: #35212b;
+  --d-evar-ink: #e7a6c0;
+
+  --scrim: rgba(8, 6, 4, 0.66);
+  --shadow-card: 0 2px 0 rgba(0, 0, 0, 0.24);
+  --shadow-sheet: 0 18px 40px rgba(0, 0, 0, 0.55);
+  --shadow-float: 0 10px 24px rgba(0, 0, 0, 0.55);
+  --shadow-button: 0 3px 0 rgba(0, 0, 0, 0.45);
+  --shadow-toast: 0 14px 30px rgba(0, 0, 0, 0.55);
 }
