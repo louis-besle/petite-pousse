@@ -36,7 +36,8 @@
   box-shadow: var(--shadow-card);
 }
 
-.sectionTitle {
+.sectionTitle,
+.appearanceLegend {
   font-family: var(--font-title);
   font-size: 22px;
   font-weight: 600;
@@ -90,6 +91,54 @@
   font-size: 12.5px;
   font-weight: 600;
   line-height: 1.45;
+}
+
+/* ------------------------------------------------------------------ */
+/* Apparence                                                           */
+/* ------------------------------------------------------------------ */
+
+.appearanceGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.appearanceLegend {
+  padding: 0;
+}
+
+.appearanceOption {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: var(--tap-target);
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background-color: var(--card);
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.35;
+  cursor: pointer;
+}
+
+.appearanceOption:focus-within {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.appearanceOption input {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  margin: 0;
+  accent-color: var(--sage);
 }
 
 /* ------------------------------------------------------------------ */
