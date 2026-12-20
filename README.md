@@ -4,11 +4,17 @@ Application locale de suivi des compétences pour une classe de maternelle (PS, 
 
 ## État
 
-Version applicative **1.2.0**, publiée en production : <https://carnet-de-reussites.vercel.app>
+Version applicative **1.3.0**, publiée en production : <https://carnet-de-reussites.vercel.app>
 
 Dépôt : <https://github.com/louis-besle/petite-pousse>
 
 PWA installable et utilisable hors ligne, couverte par **446 tests unitaires**, **60 parcours E2E** (**54 Chromium** et **6 WebKit**) et **1 test de rechargement hors ligne** — compteurs au 20 décembre 2026.
+
+### Nouveautés de la 1.3
+
+- **Import d’objectifs depuis Excel** : depuis **Programme**, le bouton **Importer des objectifs** permet de télécharger le modèle `modele-objectifs-petite-pousse.xlsx` et d’importer des objectifs personnalisés depuis un fichier `.xlsx` (5 Mo et 1 000 lignes maximum). L’aperçu annonce les objectifs prêts à être ajoutés et liste les lignes ignorées avec leur numéro et leur motif ; l’import est partiel et transactionnel. Le modèle reste disponible hors ligne.
+- **Masquage individuel des objectifs** : la fiche d’un objectif propose **Masquer l’objectif** ou **Démasquer l’objectif**. Un objectif masqué disparaît du programme et de la capture ; la pastille **Afficher les masqués (N)** le réaffiche avec la marque **Masqué**. Les réussites déjà enregistrées restent dans les dossiers et les bilans.
+- **Sauvegarde v3** : les sauvegardes incluent les objectifs masqués (`hiddenObjectives`) ; les sauvegardes v1 et v2 restent restaurables avec une liste vide.
 
 ### Nouveautés de la 1.2
 
@@ -19,7 +25,7 @@ PWA installable et utilisable hors ligne, couverte par **446 tests unitaires**, 
 - **Bilans** : la période et l’année choisies sont conservées dans l’URL et restent sélectionnées au retour depuis l’aperçu d’un élève, y compris avec le bouton Retour du navigateur.
 - **Accessibilité** : contraste de la navigation stabilisé et scans axe fiabilisés sur WebKit.
 
-Les nouveaux travaux se fusionnent dans `dev`, la branche d’intégration ; `main` porte la dernière release publiée, la **1.2.0** (tag `v1.2.0`), et reçoit `dev` au moment de chaque publication.
+Les nouveaux travaux se fusionnent dans `dev`, la branche d’intégration ; `main` porte la dernière release publiée, la **1.3.0** (tag `v1.3.0`), et reçoit `dev` au moment de chaque publication.
 
 ### Nouveautés de la v1.1
 
