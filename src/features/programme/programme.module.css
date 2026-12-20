@@ -39,6 +39,12 @@
   gap: 8px;
 }
 
+.hiddenRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .searchRow {
   display: flex;
   align-items: center;
@@ -50,9 +56,11 @@
   min-width: 0;
 }
 
-/* Le bouton d'ajout devient un carré d'icône, à la même hauteur que la
-   recherche. La forme descendante l'emporte sur `Button.module.css`. */
-.searchRow .addObjectiveButton {
+/* Les boutons d'ajout et d'import deviennent des carrés d'icône, à la même
+   hauteur que la recherche. La forme descendante l'emporte sur
+   `Button.module.css`. */
+.searchRow .addObjectiveButton,
+.searchRow .importObjectivesButton {
   flex: none;
   width: var(--tap-target);
   height: var(--tap-target);
@@ -330,6 +338,17 @@
   line-height: 1.45;
 }
 
+/* Note qui remplace la validation rapide sur un objectif masqué. */
+.hiddenNote {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
 .pickerList {
   display: flex;
   flex-direction: column;
@@ -417,6 +436,21 @@
   white-space: nowrap;
 }
 
+/* Étiquette « Masqué » dans la ligne d'objectif, visible avec le filtre. */
+.hiddenTag {
+  flex: none;
+  padding: 2px 6px;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-pill);
+  background-color: var(--card);
+  color: var(--muted);
+  font-size: 8.5px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
 /* Formulaire d'ajout / de modification d'un objectif personnalisé. */
 .form {
   display: flex;
@@ -458,4 +492,190 @@
   line-height: 1.3;
   letter-spacing: 0.06em;
   text-transform: uppercase;
+}
+
+/* ------------------------------------------------------------------ */
+/* Import d’objectifs Excel                                            */
+/* ------------------------------------------------------------------ */
+
+.importContainer:focus {
+  outline: none;
+}
+
+.importBody {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.importLead,
+.importIgnoredCount,
+.importEmpty {
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.importSummary {
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 800;
+  line-height: 1.35;
+}
+
+.importStatus {
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+.templateLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--tap-target);
+  padding: 0 18px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  background-color: var(--card);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.15;
+  text-decoration: none;
+  box-shadow: var(--shadow-card);
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color 0.16s ease,
+    border-color 0.16s ease;
+}
+
+.templateLink:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+@media (hover: hover) {
+  .templateLink:hover {
+    border-color: var(--ink);
+    background-color: var(--cream);
+  }
+}
+
+.fileLabel {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0.04em;
+}
+
+.fileInput {
+  width: 100%;
+  min-height: var(--tap-target);
+  padding: 8px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background-color: var(--card);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.fileInput:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.fileInput::file-selector-button {
+  min-height: 36px;
+  margin-right: 10px;
+  padding: 0 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  background-color: var(--cream);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.importResult {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.importSection {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.importSectionTitle {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.importList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 220px;
+  margin: 0;
+  padding: 2px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+}
+
+.importList:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.importItem {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background-color: var(--card);
+}
+
+.importItemLabel {
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.importItemMeta {
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.ignoredItem {
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background-color: var(--paper);
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.4;
 }

@@ -48,6 +48,12 @@ export interface CustomObjective extends Objective {
   updatedAt: string
 }
 
+/** Objectif masqué par l’enseignante, officiel ou personnalisé. */
+export interface HiddenObjective {
+  objectiveId: string
+  hiddenAt: string
+}
+
 export interface ValidationSnapshot {
   objectiveLabel: string
   domainId: Domain['id']

@@ -4,11 +4,17 @@ Application locale de suivi des compétences pour une classe de maternelle (PS, 
 
 ## État
 
-Version applicative **1.2.0**, publiée en production : <https://carnet-de-reussites.vercel.app>
+Version applicative **1.3.0**, publiée en production : <https://carnet-de-reussites.vercel.app>
 
 Dépôt : <https://github.com/louis-besle/petite-pousse>
 
-PWA installable et utilisable hors ligne, couverte par **416 tests unitaires**, **53 parcours E2E** (**47 Chromium** et **6 WebKit**) et **1 test de rechargement hors ligne** — compteurs au 19 novembre 2026.
+PWA installable et utilisable hors ligne, couverte par **446 tests unitaires**, **60 parcours E2E** (**54 Chromium** et **6 WebKit**) et **1 test de rechargement hors ligne** — compteurs au 20 décembre 2026.
+
+### Nouveautés de la 1.3
+
+- **Import d’objectifs depuis Excel** : depuis **Programme**, le bouton **Importer des objectifs** permet de télécharger le modèle `modele-objectifs-petite-pousse.xlsx` et d’importer des objectifs personnalisés depuis un fichier `.xlsx` (5 Mo et 1 000 lignes maximum). L’aperçu annonce les objectifs prêts à être ajoutés et liste les lignes ignorées avec leur numéro et leur motif ; l’import est partiel et transactionnel. Le modèle reste disponible hors ligne.
+- **Masquage individuel des objectifs** : la fiche d’un objectif propose **Masquer l’objectif** ou **Démasquer l’objectif**. Un objectif masqué disparaît du programme et de la capture ; la pastille **Afficher les masqués (N)** le réaffiche avec la marque **Masqué**. Les réussites déjà enregistrées restent dans les dossiers et les bilans.
+- **Sauvegarde v3** : les sauvegardes incluent les objectifs masqués (`hiddenObjectives`) ; les sauvegardes v1 et v2 restent restaurables avec une liste vide.
 
 ### Nouveautés de la 1.2
 
@@ -19,7 +25,7 @@ PWA installable et utilisable hors ligne, couverte par **416 tests unitaires**, 
 - **Bilans** : la période et l’année choisies sont conservées dans l’URL et restent sélectionnées au retour depuis l’aperçu d’un élève, y compris avec le bouton Retour du navigateur.
 - **Accessibilité** : contraste de la navigation stabilisé et scans axe fiabilisés sur WebKit.
 
-Les nouveaux travaux se fusionnent dans `dev`, la branche d’intégration ; `main` porte la dernière release publiée, la **1.2.0** (tag `v1.2.0`), et reçoit `dev` au moment de chaque publication.
+Les nouveaux travaux se fusionnent dans `dev`, la branche d’intégration ; `main` porte la dernière release publiée, la **1.3.0** (tag `v1.3.0`), et reçoit `dev` au moment de chaque publication.
 
 ### Nouveautés de la v1.1
 
@@ -33,7 +39,7 @@ Les nouveaux travaux se fusionnent dans `dev`, la branche d’intégration ; `ma
 
 - **Classe** : liste des élèves filtrable par section (PS, MS, GS), nombre de réussites par élève, accès au dossier individuel ; la gestion des élèves (ajout, modification, suppression) se fait depuis le profil.
 - **Capture** : choix de l’élève, de l’objectif puis d’une photo facultative prise avec l’appareil. Une réussite peut être enregistrée sans photo.
-- **Programme** : référentiel officiel 2026 (six domaines) et programme EVAR, soit **407 objectifs** répartis en sept catégories, consultables par domaine, filtrables par niveau et recherchables par intitulé.
+- **Programme** : référentiel officiel 2026 (six domaines) et programme EVAR, soit **407 objectifs** répartis en sept catégories, consultables par domaine, filtrables par niveau et recherchables par intitulé. Les objectifs personnalisés peuvent être ajoutés manuellement ou **importés depuis un modèle Excel** (`.xlsx` uniquement, 5 Mo et 1 000 lignes maximum) : l’import est partiel, les lignes valides sont ajoutées et les lignes ignorées sont listées avec leur numéro et leur motif. Chaque objectif peut être **masqué localement** : il disparaît du programme et de la capture, et la pastille **Afficher les masqués** permet de le retrouver ou de le démasquer ; ses réussites restent dans les dossiers et les bilans.
 - **Dossiers élèves** : réussites regroupées par domaine et par année scolaire, vignettes des photos, suppression d’une réussite et ajout sans photo.
 - **Bilans** : deux bilans par année scolaire, choix de la période et de l’année, aperçu A4 fidèle, export PDF individuel, partage natif sur mobile et génération d’un ZIP contenant un PDF par élève.
 - **Sauvegarde** : export ZIP de toutes les années, réussites et photos, avec protection facultative par mot de passe (AES-256-GCM, PBKDF2-SHA256). La restauration remplace les données existantes après confirmation. Un panneau indique l’espace utilisé, le quota et permet de demander la persistance du stockage.
@@ -92,7 +98,7 @@ Deux réserves subsistent :
 - **RGAA 7.1** : la matrice VoiceOver/TalkBack n’a pas encore été exécutée sur appareils réels. Le protocole est prêt dans `docs/accessibility/PROTOCOLE-LECTEURS-ECRAN.md`.
 - **RGAA 13.3** : le PDF n’est pas balisé. L’aperçu HTML A4 est la version accessible de référence.
 
-L’audit a été révisé le **16 novembre 2026** pour le référentiel `2026.2.0` et la navigation actuelle. Les 19 états et les 6 parcours WebKit ont été rejoués sans violation axe A/AA.
+L’audit a été révisé le **20 décembre 2026** après l’ajout de l’import d’objectifs Excel et du masquage des objectifs (précédente révision le 16 novembre 2026 pour le référentiel `2026.2.0` et la navigation actuelle). Les 24 états et les 6 parcours WebKit ont été rejoués sans violation axe A/AA.
 
 ## Limites connues
 
@@ -103,6 +109,8 @@ L’audit a été révisé le **16 novembre 2026** pour le référentiel `2026.2
 - **Restauration** : une sauvegarde remplace l’ensemble des données présentes. Il n’existe ni fusion de sauvegardes ni export limité à une année.
 - **Bilans en lot** : les PDF sont générés l’un après l’autre, sans annulation possible. Une classe chargée en photos peut être longue à traiter.
 - **Aperçu A4 sur petit écran** : à 320 px, la feuille est réduite et le texte devient petit ; le zoom du navigateur reste nécessaire.
+- **Import Excel** : seuls les fichiers `.xlsx` du modèle `modele-objectifs-petite-pousse.xlsx` (feuille **Objectifs**) sont acceptés. L’import est partiel, n’ajoute que de nouveaux objectifs (pas de mise à jour) et les lignes ignorées doivent être corrigées puis réimportées.
+- **Masquage local** : masquer un objectif est un réglage local, conservé dans la sauvegarde v3 ; cela ne supprime ni l’objectif personnalisé, ni les réussites déjà enregistrées.
 - **Fonctionnalités absentes** : import CSV des élèves, statistiques de classe et PDF combiné du lot.
 - **Identifiant historique** : `carnet-de-reussites` reste utilisé pour la base IndexedDB, les sauvegardes et l’URL de production afin de préserver les données déjà saisies.
 

@@ -1,5 +1,10 @@
 import { useState } from 'react'
 import { deleteCustomObjective, useCustomObjectives } from '@/db/customObjectives'
+import {
+  hideObjective,
+  unhideObjective,
+  useHiddenObjectiveIds,
+} from '@/db/hiddenObjectives'
 import { useSchoolYears } from '@/db/schoolYears'
 import { useSettings } from '@/db/settings'
 import { useStudents } from '@/db/students'
@@ -30,6 +35,7 @@ import {
   DomainAccordionRows,
 } from '@/ui/DomainAccordion'
 import { Button } from '@/ui/Button'
+import { Chip } from '@/ui/Chip'
 import { ConfirmSheet } from '@/ui/ConfirmSheet'
 import { domainIcon } from '@/ui/domainIcon'
 import { Icon } from '@/ui/icons'
@@ -40,6 +46,7 @@ import uiStyles from '@/ui/ui.module.css'
 import { useToast } from '@/ui/useToast'
 import { YearSelect } from '@/ui/YearSelect'
 import { CustomObjectiveSheet } from './CustomObjectiveSheet'
+import { ImportObjectivesSheet } from './ImportObjectivesSheet'
 import { ObjectiveSheet } from './ObjectiveSheet'
 import styles from './programme.module.css'
 
@@ -90,12 +97,15 @@ export function ProgrammeScreen() {
     () => new Set(['langage']),
   )
   const [selectedObjectiveId, setSelectedObjectiveId] = useState<string>()
-  const customObjectives = useCustomObjectives()
   const [formObjective, setFormObjective] = useState<
     CustomObjective | null | undefined
   >(undefined)
   const [deleteTarget, setDeleteTarget] = useState<CustomObjective | null>(null)
   const [deleting, setDeleting] = useState(false)
+  const [importOpen, setImportOpen] = useState(false)
+  const [showHidden, setShowHidden] = useState(false)
+  const hiddenIds = useHiddenObjectiveIds()
+  const customObjectives = useCustomObjectives()
 
   const currentYearId = settings?.currentSchoolYearId
   const years = schoolYears ?? []
@@ -126,6 +136,17 @@ export function ProgrammeScreen() {
     </header>
   )
 
+  const importObjectivesButton = (
+    <Button
+      variant="dark"
+      aria-label="Importer des objectifs"
+      className={styles.importObjectivesButton}
+      onClick={() => setImportOpen(true)}
+    >
+      <Icon name="upload" size={18} />
+    </Button>
+  )
+
   const addObjectiveButton = (
     <Button
       variant="dark"
@@ -143,7 +164,8 @@ export function ProgrammeScreen() {
     students === undefined ||
     activeValidations === undefined ||
     allValidations === undefined ||
-    customObjectives === undefined
+    customObjectives === undefined ||
+    hiddenIds === undefined
   ) {
     return (
       <section className={styles.screen}>
@@ -155,6 +177,12 @@ export function ProgrammeScreen() {
 
   const domains = [...referential.domains].sort((a, b) => a.order - b.order)
   const catalog = mergeObjectives(referential.objectives, customObjectives)
+  // Le compteur porte sur tout le catalogue : les filtres de niveau et de
+  // recherche ne le réduisent pas, et les entrées orphelines sont ignorées.
+  const hiddenCount = catalog.filter((objective) => hiddenIds.has(objective.id)).length
+  const visibleCatalog = showHidden
+    ? catalog
+    : catalog.filter((objective) => !hiddenIds.has(objective.id))
   const levelBand = level === 'all' ? undefined : ageBandForSection(level)
   const normalizedQuery = normalizeSearch(query)
 
@@ -188,7 +216,7 @@ export function ProgrammeScreen() {
   const groups = domains.map((domain) => ({
     domain,
     icon: domainIcon(domain.id),
-    objectives: catalog.filter(
+    objectives: visibleCatalog.filter(
       (objective) =>
         objective.domainId === domain.id &&
         matchesFilters(objective, domain, levelBand, normalizedQuery),
@@ -203,7 +231,7 @@ export function ProgrammeScreen() {
   const selectedObjective =
     selectedObjectiveId === undefined
       ? undefined
-      : catalog.find((objective) => objective.id === selectedObjectiveId)
+      : visibleCatalog.find((objective) => objective.id === selectedObjectiveId)
 
   function toggleDomain(domainId: string): void {
     setOpenDomains((previous) => {
@@ -226,7 +254,7 @@ export function ProgrammeScreen() {
     setOpenDomains((previous) => {
       const next = new Set(previous)
       for (const domain of domains) {
-        const hasMatch = catalog.some(
+        const hasMatch = visibleCatalog.some(
           (objective) =>
             objective.domainId === domain.id &&
             matchesFilters(objective, domain, levelBand, normalized),
@@ -249,6 +277,25 @@ export function ProgrammeScreen() {
     if (selectedYear === 'all' || selectedYear === validationYearId) return
     if (yearIds.includes(validationYearId)) {
       setYearChoice(validationYearId)
+    }
+  }
+
+  /** Masque ou démasque un objectif puis referme sa fiche. */
+  async function handleToggleHidden(objective: Objective): Promise<void> {
+    if (hiddenIds === undefined) return
+
+    try {
+      if (hiddenIds.has(objective.id)) {
+        await unhideObjective(objective.id)
+        showToast('Objectif démasqué.')
+      } else {
+        await hideObjective(objective.id)
+        showToast('Objectif masqué.')
+      }
+      setSelectedObjectiveId(undefined)
+    } catch (error) {
+      console.error('Mise à jour du masquage impossible.', error)
+      showToast('L’objectif n’a pas pu être mis à jour. Réessaie.')
     }
   }
 
@@ -283,6 +330,7 @@ export function ProgrammeScreen() {
             onChange={handleQueryChange}
           />
         </div>
+        {importObjectivesButton}
         {addObjectiveButton}
       </div>
 
@@ -292,6 +340,15 @@ export function ProgrammeScreen() {
         ariaLabel="Filtrer par niveau"
         className={styles.levelRow}
       />
+
+      <div className={styles.hiddenRow}>
+        <Chip
+          active={showHidden}
+          onClick={() => setShowHidden((previous) => !previous)}
+        >
+          {`Afficher les masqués${hiddenCount > 0 ? ` (${hiddenCount})` : ''}`}
+        </Chip>
+      </div>
 
       <YearSelect
         id="programme-year"
@@ -360,6 +417,12 @@ export function ProgrammeScreen() {
                             {isCustomObjective(objective) ? (
                               <span className={styles.addedTag}>Ajouté</span>
                             ) : null}
+                            {hiddenIds.has(objective.id) ? (
+                              <span className={styles.hiddenTag}>
+                                <span aria-hidden="true">Masqué</span>
+                                <span className={uiStyles.srOnly}>Objectif masqué</span>
+                              </span>
+                            ) : null}
                             <span
                               className={styles.bar}
                               role="progressbar"
@@ -394,6 +457,10 @@ export function ProgrammeScreen() {
           objective={selectedObjective}
           students={students}
           allValidations={allValidations}
+          hidden={hiddenIds.has(selectedObjective.id)}
+          onToggleHidden={() => {
+            void handleToggleHidden(selectedObjective)
+          }}
           onClose={() => setSelectedObjectiveId(undefined)}
           onValidated={handleValidated}
           onEdit={
@@ -426,6 +493,14 @@ export function ProgrammeScreen() {
           onRequestDelete={(objective) => setDeleteTarget(objective)}
         />
       )}
+
+      {importOpen ? (
+        <ImportObjectivesSheet
+          open={importOpen}
+          customObjectives={customObjectives}
+          onClose={() => setImportOpen(false)}
+        />
+      ) : null}
 
       <ConfirmSheet
         open={deleteTarget !== null}

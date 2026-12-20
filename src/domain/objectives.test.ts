@@ -1,5 +1,11 @@
 import { referential } from './referential'
-import { CUSTOM_OBJECTIVE_SOURCE, isCustomObjective, mergeObjectives } from './objectives'
+import {
+  CUSTOM_OBJECTIVE_SOURCE,
+  cleanCustomObjectiveInput,
+  isCustomObjective,
+  mergeObjectives,
+  objectiveDuplicateKey,
+} from './objectives'
 import type { CustomObjective, Objective } from './types'
 
 function custom(overrides: Partial<CustomObjective> = {}): CustomObjective {
@@ -58,5 +64,51 @@ describe('mergeObjectives', () => {
 
     expect(incoming.map((objective) => objective.id)).toEqual(before)
     expect(official).toEqual(referential.objectives.slice(0, 3))
+  })
+})
+
+describe('cleanCustomObjectiveInput', () => {
+  it('nettoie les champs et remet les niveaux dans l’ordre officiel', () => {
+    expect(
+      cleanCustomObjectiveInput({
+        label: '  Compter jusqu’à douze  ',
+        domainId: 'maths',
+        ageBands: ['from5', 'from4', 'from5'],
+        examples: { from4: '  Réciter la comptine.  ', from5: '   ' },
+      }),
+    ).toEqual({
+      label: 'Compter jusqu’à douze',
+      domainId: 'maths',
+      ageBands: ['from4', 'from5'],
+      examples: { from4: 'Réciter la comptine.' },
+    })
+  })
+
+  it('refuse les saisies invalides avec les messages existants', () => {
+    expect(() =>
+      cleanCustomObjectiveInput({ label: '  ', domainId: 'maths', ageBands: ['from4'], examples: {} }),
+    ).toThrow('L’intitulé est obligatoire.')
+    expect(() =>
+      cleanCustomObjectiveInput({ label: 'a'.repeat(161), domainId: 'maths', ageBands: ['from4'], examples: {} }),
+    ).toThrow('L’intitulé ne peut pas dépasser 160 caractères.')
+    expect(() =>
+      cleanCustomObjectiveInput({ label: 'Ok', domainId: 'maths', ageBands: [], examples: {} }),
+    ).toThrow('Choisis au moins un niveau.')
+    expect(() =>
+      cleanCustomObjectiveInput({
+        label: 'Ok',
+        domainId: 'maths',
+        ageBands: ['from5'],
+        examples: { from5: 'x'.repeat(201) },
+      }),
+    ).toThrow('L’exemple en GS ne peut pas dépasser 200 caractères.')
+  })
+})
+
+describe('objectiveDuplicateKey', () => {
+  it('compare les intitulés sans casse, accents, apostrophes ni espaces répétés', () => {
+    expect(objectiveDuplicateKey('  L’OBJECTIF   du jour ')).toBe(
+      objectiveDuplicateKey("l'objectif du jour"),
+    )
   })
 })
