@@ -50,7 +50,7 @@ function IgnoredRows({ rows }: { rows: readonly ObjectiveImportIgnoredRow[] }) {
   return (
     <section className={styles.importSection}>
       <h3 className={styles.importSectionTitle}>Lignes ignorées</h3>
-      <ul className={styles.importList} aria-label="Lignes ignorées">
+      <ul className={styles.importList} aria-label="Lignes ignorées" tabIndex={0}>
         {rows.map((row) => (
           <li key={row.row} className={styles.ignoredItem}>
             {ignoredRowText(row)}
@@ -174,6 +174,9 @@ export function ImportObjectivesSheet({
                 onChange={(event) => {
                   const file = event.target.files?.[0]
                   if (file === undefined) return
+                  // Vide la sélection pour qu’un même fichier choisi à nouveau
+                  // (après une erreur notamment) déclenche bien `change`.
+                  event.currentTarget.value = ''
                   void handleFile(file)
                 }}
               />
@@ -234,7 +237,11 @@ export function ImportObjectivesSheet({
             {analysis.candidates.length > 0 ? (
               <section className={styles.importSection}>
                 <h3 className={styles.importSectionTitle}>Objectifs à ajouter</h3>
-                <ul className={styles.importList} aria-label="Objectifs à ajouter">
+                <ul
+                  className={styles.importList}
+                  aria-label="Objectifs à ajouter"
+                  tabIndex={0}
+                >
                   {analysis.candidates.map((candidate) => (
                     <li key={candidate.row} className={styles.importItem}>
                       <span className={styles.importItemLabel}>

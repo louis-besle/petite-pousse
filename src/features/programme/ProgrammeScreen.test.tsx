@@ -808,7 +808,11 @@ describe('import d’objectifs Excel', () => {
     await user.upload(within(sheet).getByLabelText('Fichier Excel à importer'), file)
 
     expect(await within(sheet).findByText('1 objectif prêt à être ajouté')).toBeInTheDocument()
+    expect(
+      within(sheet).getByRole('list', { name: 'Objectifs à ajouter' }),
+    ).toHaveAttribute('tabindex', '0')
     const ignored = within(sheet).getByRole('list', { name: 'Lignes ignorées' })
+    expect(ignored).toHaveAttribute('tabindex', '0')
     expect(within(ignored).getByText(/Ligne 3/)).toHaveTextContent('Déjà présent dans l’application.')
 
     await user.click(within(sheet).getByRole('button', { name: 'Importer 1 objectif' }))
@@ -856,5 +860,46 @@ describe('import d’objectifs Excel', () => {
 
     expect(await within(sheet).findByText('Aucun objectif à importer dans ce fichier.')).toBeInTheDocument()
     expect(within(sheet).queryByRole('button', { name: /^Importer \d+ objectif/ })).not.toBeInTheDocument()
+  })
+
+  it('permet de réessayer le même fichier après une erreur', async () => {
+    vi.mocked(analyzeObjectiveWorkbook)
+      .mockRejectedValueOnce(
+        new ObjectiveImportFileError(
+          'Le fichier Excel n’a pas pu être lu. Vérifie qu’il s’agit bien du modèle Petite pousse.',
+        ),
+      )
+      .mockResolvedValueOnce({
+        candidates: [
+          {
+            row: 2,
+            input: {
+              label: 'Compter jusqu’à douze',
+              domainId: 'maths',
+              ageBands: ['from4'],
+              examples: {},
+            },
+          },
+        ],
+        ignored: [],
+      })
+    const user = userEvent.setup()
+    renderApp({ route: '/programme' })
+
+    await user.click(await screen.findByRole('button', { name: 'Importer des objectifs' }))
+    const sheet = await screen.findByRole('dialog', { name: 'Importer des objectifs' })
+    const file = new File(['x'], 'mauvais.xlsx')
+    await user.upload(within(sheet).getByLabelText('Fichier Excel à importer'), file)
+
+    expect(await within(sheet).findByRole('alert')).toHaveTextContent(
+      'Le fichier Excel n’a pas pu être lu.',
+    )
+
+    const retryInput = within(sheet).getByLabelText('Fichier Excel à importer')
+    expect((retryInput as HTMLInputElement).files).toHaveLength(0)
+    await user.upload(retryInput, file)
+
+    expect(await within(sheet).findByText('1 objectif prêt à être ajouté')).toBeInTheDocument()
+    expect(analyzeObjectiveWorkbook).toHaveBeenCalledTimes(2)
   })
 })

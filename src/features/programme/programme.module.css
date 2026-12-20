@@ -608,6 +608,11 @@
   list-style: none;
 }
 
+.importList:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
 .importItem {
   display: flex;
   flex-direction: column;
