@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useObjectiveCatalog } from '@/db/customObjectives'
 import { db } from '@/db/db'
 import { clearCaptureDraft, getCaptureDraft } from '@/db/drafts'
+import { useHiddenObjectiveIds } from '@/db/hiddenObjectives'
 import { createValidation, useValidationsForStudent } from '@/db/validations'
 import { AlreadyValidatedError } from '@/domain/errors'
 import { isCustomObjective } from '@/domain/objectives'
@@ -98,6 +99,7 @@ export function ObjectiveScreen() {
   const studentId = snapshot?.student?.id ?? ''
   const validations = useValidationsForStudent(studentId)
   const catalog = useObjectiveCatalog()
+  const hiddenIds = useHiddenObjectiveIds()
 
   if (snapshot === undefined) {
     return (
@@ -115,7 +117,7 @@ export function ObjectiveScreen() {
     )
   }
 
-  if (catalog === undefined) {
+  if (catalog === undefined || hiddenIds === undefined) {
     return (
       <section className={styles.screen}>
         <LoadingText>Chargement des objectifs…</LoadingText>
@@ -151,6 +153,7 @@ export function ObjectiveScreen() {
   const normalizedQuery = normalizeSearch(query)
   const visibleObjectives = catalog
     .filter((objective) => {
+      const isVisible = !hiddenIds.has(objective.id)
       const matchesLevel = showAllLevels || objective.ageBands.includes(studentBand)
       const matchesDomain = domainFilter === 'all' || objective.domainId === domainFilter
       const matchesQuery =
@@ -160,7 +163,7 @@ export function ObjectiveScreen() {
           domains.find((domain) => domain.id === objective.domainId)?.label ?? '',
         ).includes(normalizedQuery)
 
-      return matchesLevel && matchesDomain && matchesQuery
+      return isVisible && matchesLevel && matchesDomain && matchesQuery
     })
     .sort((a, b) => {
       // Les objectifs déjà validés passent en dernier, puis le domaine
@@ -176,11 +179,12 @@ export function ObjectiveScreen() {
       return a.label.localeCompare(b.label, 'fr')
     })
 
-  // Une validation apparue entre-temps (autre onglet) rend le choix indisponible.
+  // Une validation apparue entre-temps (autre onglet) ou un objectif masqué
+  // rend le choix indisponible.
   const selectedObjective =
     selectedObjectiveId === undefined || validatedByObjective.has(selectedObjectiveId)
       ? undefined
-      : catalog.find((objective) => objective.id === selectedObjectiveId)
+      : visibleObjectives.find((objective) => objective.id === selectedObjectiveId)
 
   async function handleValidate(): Promise<void> {
     if (selectedObjective === undefined || busy) return
