@@ -17,6 +17,7 @@ import { isCalendarDate } from '@/lib/date'
 import {
   SECTIONS,
   type CustomObjective,
+  type HiddenObjective,
   type Photo,
   type SchoolYear,
   type Settings,
@@ -26,10 +27,11 @@ import {
 
 /**
  * Version du format `data.json` produite par cette version de l'application.
- * La lecture accepte encore les archives v1, qui ne contiennent pas d'objectifs
- * personnalisés.
+ * La lecture accepte encore les archives v1 et v2 : leurs champs absents
+ * (`customObjectives`, puis `hiddenObjectives`) sont complétés par des
+ * tableaux vides.
  */
-const BACKUP_SCHEMA_VERSION = 2
+const BACKUP_SCHEMA_VERSION = 3
 
 /** Un rappel apparaît aussi après ce nombre de nouvelles réussites. */
 const REMIND_AFTER_NEW_VALIDATIONS = 50
@@ -161,6 +163,7 @@ export interface BackupData {
   validations: Validation[]
   photos: BackupPhotoMetadata[]
   customObjectives: CustomObjective[]
+  hiddenObjectives: HiddenObjective[]
 }
 
 /** Octets d'une photo et de sa vignette, relus depuis le ZIP. */
@@ -313,6 +316,11 @@ const customObjectiveSchema = z.object({
   updatedAt: z.string().min(1),
 })
 
+const hiddenObjectiveSchema = z.object({
+  objectiveId: z.string().min(1),
+  hiddenAt: z.string().min(1),
+})
+
 const backupDataSchema = z.object({
   schemaVersion: z.number().int(),
   exportedAt: z.string().min(1),
@@ -322,6 +330,7 @@ const backupDataSchema = z.object({
   validations: z.array(validationSchema),
   photos: z.array(photoMetadataSchema),
   customObjectives: z.array(customObjectiveSchema).default([]),
+  hiddenObjectives: z.array(hiddenObjectiveSchema).default([]),
 })
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -593,6 +602,31 @@ function assertBackupIntegrity(data: BackupData): void {
     data.customObjectives.map((objective) => objective.id),
     'objectifs ajoutés',
   )
+  assertUniqueIds(
+    data.hiddenObjectives.map((hidden) => hidden.objectiveId),
+    'objectifs masqués',
+  )
+
+  const customObjectiveIds = new Set(
+    data.customObjectives.map((objective) => objective.id),
+  )
+  for (const hidden of data.hiddenObjectives) {
+    if (!isValidTimestamp(hidden.hiddenAt)) {
+      throw new BackupReadError(
+        `La sauvegarde est invalide : la date de masquage de l’objectif ` +
+          `« ${hidden.objectiveId} » est invalide.`,
+      )
+    }
+    if (
+      hidden.objectiveId.startsWith('custom-') &&
+      !customObjectiveIds.has(hidden.objectiveId)
+    ) {
+      throw new BackupReadError(
+        `La sauvegarde est invalide : l’objectif masqué ` +
+          `« ${hidden.objectiveId} » est absent des objectifs ajoutés.`,
+      )
+    }
+  }
 
   const yearIds = new Set(data.schoolYears.map((year) => year.id))
   const studentIds = new Set(data.students.map((student) => student.id))
@@ -881,6 +915,7 @@ export async function exportBackup(
     validations,
     photoRows,
     customObjectives,
+    hiddenObjectives,
   ] = await Promise.all([
     db.settings.get(SETTINGS_ID),
     db.schoolYears.toArray(),
@@ -888,6 +923,7 @@ export async function exportBackup(
     db.validations.toArray(),
     db.photos.toArray(),
     db.customObjectives.toArray(),
+    db.hiddenObjectives.toArray(),
   ])
 
   if (!settings) {
@@ -924,6 +960,7 @@ export async function exportBackup(
     validations,
     photos: photoMetadata,
     customObjectives,
+    hiddenObjectives,
   }
 
   const totalFiles = 2 + (encrypting ? 1 : 0) + photoRows.length * 2
@@ -1083,8 +1120,9 @@ export async function readBackup(
   if (rawData.schemaVersion > BACKUP_SCHEMA_VERSION) {
     throw new BackupReadError(SCHEMA_TOO_RECENT)
   }
-  // Les archives v1 restent lisibles : leur `data.json` n’a simplement pas de
-  // champ `customObjectives`, que le schéma complète avec un tableau vide.
+  // Les archives v1 et v2 restent lisibles : leur `data.json` n’a pas les
+  // champs `customObjectives` (v1) et `hiddenObjectives` (v1 et v2), que le
+  // schéma complète chacun avec un tableau vide.
   if (rawData.schemaVersion < 1) {
     throw new BackupReadError(SCHEMA_TOO_OLD)
   }
@@ -1201,6 +1239,7 @@ export async function restoreBackup(
       db.photos,
       db.drafts,
       db.customObjectives,
+      db.hiddenObjectives,
     ],
     async () => {
       await db.settings.clear()
@@ -1210,6 +1249,7 @@ export async function restoreBackup(
       await db.photos.clear()
       await db.drafts.clear()
       await db.customObjectives.clear()
+      await db.hiddenObjectives.clear()
       report(0.15)
 
       await db.settings.put({ ...data.settings, id: SETTINGS_ID })
@@ -1236,6 +1276,13 @@ export async function restoreBackup(
         await db.customObjectives.bulkPut(data.customObjectives)
       }
       report(0.75)
+
+      // Une archive v1 ou v2 n’a pas d’objectifs masqués : la table vient
+      // d’être vidée et le reste, comme pour les objectifs ajoutés.
+      if (data.hiddenObjectives.length > 0) {
+        await db.hiddenObjectives.bulkPut(data.hiddenObjectives)
+      }
+      report(0.8)
 
       const photoRecords: Photo[] = data.photos.map((metadata) => {
         const files = filesById.get(metadata.id)
