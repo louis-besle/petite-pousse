@@ -1,12 +1,14 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { CUSTOM_OBJECTIVE_SOURCE, mergeObjectives } from '@/domain/objectives'
-import { AGE_BANDS, referential, sectionForAgeBand } from '@/domain/referential'
-import type { AgeBand, CustomObjective, Domain, Objective } from '@/domain/types'
-import { normalizeSearch } from '@/lib/text'
+import {
+  CUSTOM_OBJECTIVE_SOURCE,
+  cleanCustomObjectiveInput,
+  mergeObjectives,
+  objectiveDuplicateKey,
+} from '@/domain/objectives'
+import type { CustomObjectiveInput } from '@/domain/objectives'
+import { referential } from '@/domain/referential'
+import type { CustomObjective, Domain, Objective } from '@/domain/types'
 import { db } from './db'
-
-export const MAX_OBJECTIVE_LABEL_LENGTH = 160
-export const MAX_OBJECTIVE_EXAMPLE_LENGTH = 200
 
 export class DuplicateObjectiveError extends Error {
   constructor(message = 'Un objectif porte déjà cet intitulé dans ce domaine.') {
@@ -15,71 +17,7 @@ export class DuplicateObjectiveError extends Error {
   }
 }
 
-export interface CustomObjectiveInput {
-  label: string
-  domainId: Domain['id']
-  ageBands: AgeBand[]
-  examples: Partial<Record<AgeBand, string>>
-}
-
 const OBJECTIVE_NOT_FOUND_ERROR = 'Objectif introuvable.'
-
-/** Clé de comparaison d’un intitulé : casse, accents, apostrophes et espaces répétés ignorés. */
-function duplicateKey(value: string): string {
-  return normalizeSearch(value)
-    .replace(/[’‘]/g, "'")
-    .replace(/\s+/g, ' ')
-}
-
-/** Déduplique les tranches d’âge et les remet dans l’ordre officiel. */
-function normalizeAgeBands(ageBands: AgeBand[]): AgeBand[] {
-  const bands = new Set(ageBands)
-  return AGE_BANDS.filter((band) => bands.has(band))
-}
-
-/**
- * Applique les règles métier sur une saisie : intitulé, tranches d’âge puis
- * exemples facultatifs. Renvoie les valeurs nettoyées, prêtes à être
- * enregistrées.
- */
-function cleanInput(input: CustomObjectiveInput): {
-  label: string
-  domainId: Domain['id']
-  ageBands: AgeBand[]
-  examples: Partial<Record<AgeBand, string>>
-} {
-  const label = input.label.trim()
-  if (label === '') {
-    throw new Error('L’intitulé est obligatoire.')
-  }
-  if (label.length > MAX_OBJECTIVE_LABEL_LENGTH) {
-    throw new Error(
-      `L’intitulé ne peut pas dépasser ${MAX_OBJECTIVE_LABEL_LENGTH} caractères.`,
-    )
-  }
-
-  const ageBands = normalizeAgeBands(input.ageBands)
-  if (ageBands.length === 0) {
-    throw new Error('Choisis au moins un niveau.')
-  }
-
-  const examples: Partial<Record<AgeBand, string>> = {}
-  for (const band of ageBands) {
-    // L’exemple est facultatif : une tranche laissée vide n’est pas enregistrée.
-    const example = (input.examples[band] ?? '').trim()
-    if (example === '') {
-      continue
-    }
-    if (example.length > MAX_OBJECTIVE_EXAMPLE_LENGTH) {
-      throw new Error(
-        `L’exemple en ${sectionForAgeBand(band)} ne peut pas dépasser ${MAX_OBJECTIVE_EXAMPLE_LENGTH} caractères.`,
-      )
-    }
-    examples[band] = example
-  }
-
-  return { label, domainId: input.domainId, ageBands, examples }
-}
 
 /**
  * Refuse un intitulé déjà porté dans le même domaine, qu’il soit officiel ou
@@ -91,11 +29,12 @@ async function ensureNoDuplicate(
   domainId: Domain['id'],
   excludeId?: string,
 ): Promise<void> {
-  const key = duplicateKey(label)
+  const key = objectiveDuplicateKey(label)
 
   const officialDuplicate = referential.objectives.some(
     (objective) =>
-      objective.domainId === domainId && duplicateKey(objective.label) === key,
+      objective.domainId === domainId &&
+      objectiveDuplicateKey(objective.label) === key,
   )
   if (officialDuplicate) {
     throw new DuplicateObjectiveError()
@@ -103,7 +42,8 @@ async function ensureNoDuplicate(
 
   const custom = await db.customObjectives.where('domainId').equals(domainId).toArray()
   const customDuplicate = custom.some(
-    (objective) => objective.id !== excludeId && duplicateKey(objective.label) === key,
+    (objective) =>
+      objective.id !== excludeId && objectiveDuplicateKey(objective.label) === key,
   )
   if (customDuplicate) {
     throw new DuplicateObjectiveError()
@@ -114,7 +54,7 @@ async function ensureNoDuplicate(
 export async function createCustomObjective(
   input: CustomObjectiveInput,
 ): Promise<CustomObjective> {
-  const cleaned = cleanInput(input)
+  const cleaned = cleanCustomObjectiveInput(input)
 
   return db.transaction('rw', db.customObjectives, async () => {
     // Contrôle et insertion dans la même transaction : deux onglets ne peuvent
@@ -153,7 +93,7 @@ export async function updateCustomObjective(
       throw new Error(OBJECTIVE_NOT_FOUND_ERROR)
     }
 
-    const cleaned = cleanInput(input)
+    const cleaned = cleanCustomObjectiveInput(input)
     await ensureNoDuplicate(cleaned.label, cleaned.domainId, id)
 
     await db.customObjectives.put({
