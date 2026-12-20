@@ -40,6 +40,7 @@ import uiStyles from '@/ui/ui.module.css'
 import { useToast } from '@/ui/useToast'
 import { YearSelect } from '@/ui/YearSelect'
 import { CustomObjectiveSheet } from './CustomObjectiveSheet'
+import { ImportObjectivesSheet } from './ImportObjectivesSheet'
 import { ObjectiveSheet } from './ObjectiveSheet'
 import styles from './programme.module.css'
 
@@ -96,6 +97,7 @@ export function ProgrammeScreen() {
   >(undefined)
   const [deleteTarget, setDeleteTarget] = useState<CustomObjective | null>(null)
   const [deleting, setDeleting] = useState(false)
+  const [importOpen, setImportOpen] = useState(false)
 
   const currentYearId = settings?.currentSchoolYearId
   const years = schoolYears ?? []
@@ -124,6 +126,17 @@ export function ProgrammeScreen() {
         Les six domaines du programme 2026 et le programme EVAR, objectif par objectif
       </p>
     </header>
+  )
+
+  const importObjectivesButton = (
+    <Button
+      variant="dark"
+      aria-label="Importer des objectifs"
+      className={styles.importObjectivesButton}
+      onClick={() => setImportOpen(true)}
+    >
+      <Icon name="upload" size={18} />
+    </Button>
   )
 
   const addObjectiveButton = (
@@ -283,6 +296,7 @@ export function ProgrammeScreen() {
             onChange={handleQueryChange}
           />
         </div>
+        {importObjectivesButton}
         {addObjectiveButton}
       </div>
 
@@ -426,6 +440,14 @@ export function ProgrammeScreen() {
           onRequestDelete={(objective) => setDeleteTarget(objective)}
         />
       )}
+
+      {importOpen ? (
+        <ImportObjectivesSheet
+          open={importOpen}
+          customObjectives={customObjectives}
+          onClose={() => setImportOpen(false)}
+        />
+      ) : null}
 
       <ConfirmSheet
         open={deleteTarget !== null}

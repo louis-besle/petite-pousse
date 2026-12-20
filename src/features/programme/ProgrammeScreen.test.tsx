@@ -11,6 +11,15 @@ import { schoolYearIdForDate } from '@/domain/schoolYear'
 import { todayIso } from '@/lib/date'
 import { makeSchoolYear, makeStudent } from '@/test/fixtures'
 import { renderApp } from '@/test/render'
+import {
+  ObjectiveImportFileError,
+  analyzeObjectiveWorkbook,
+} from './importObjectives'
+
+vi.mock('./importObjectives', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('./importObjectives')>()
+  return { ...actual, analyzeObjectiveWorkbook: vi.fn() }
+})
 
 // Le rendu complet de Programme est lourd sous charge parallèle : 15 s par test.
 vi.setConfig({ testTimeout: 15_000 })
@@ -748,5 +757,104 @@ describe('objectifs personnalisés', () => {
     expect(
       within(sheet).queryByRole('button', { name: 'Supprimer l’objectif' }),
     ).not.toBeInTheDocument()
+  })
+})
+
+describe('import d’objectifs Excel', () => {
+  beforeEach(() => {
+    vi.mocked(analyzeObjectiveWorkbook).mockReset()
+  })
+
+  it('ouvre la feuille d’import et propose le modèle à télécharger', async () => {
+    const user = userEvent.setup()
+    renderApp({ route: '/programme' })
+
+    await user.click(await screen.findByRole('button', { name: 'Importer des objectifs' }))
+    const sheet = await screen.findByRole('dialog', { name: 'Importer des objectifs' })
+    const link = within(sheet).getByRole('link', { name: 'Télécharger le modèle Excel' })
+    expect(link).toHaveAttribute('href', '/modele-objectifs-petite-pousse.xlsx')
+    expect(link).toHaveAttribute('download', 'modele-objectifs-petite-pousse.xlsx')
+    expect(within(sheet).getByLabelText('Fichier Excel à importer')).toBeInTheDocument()
+
+    await user.click(within(sheet).getByRole('button', { name: 'Annuler' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  })
+
+  it('affiche l’aperçu, importe les lignes valides et signale les ignorées', async () => {
+    vi.mocked(analyzeObjectiveWorkbook).mockResolvedValue({
+      candidates: [
+        {
+          row: 2,
+          input: {
+            label: 'Compter jusqu’à douze',
+            domainId: 'maths',
+            ageBands: ['from4', 'from5'],
+            examples: {},
+          },
+        },
+      ],
+      ignored: [
+        { row: 3, label: 'Doublon', reason: 'Déjà présent dans l’application.' },
+      ],
+    })
+    const user = userEvent.setup()
+    renderApp({ route: '/programme' })
+
+    await user.click(await screen.findByRole('button', { name: 'Importer des objectifs' }))
+    const sheet = await screen.findByRole('dialog', { name: 'Importer des objectifs' })
+    const file = new File(['contenu'], 'objectifs.xlsx', {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    })
+    await user.upload(within(sheet).getByLabelText('Fichier Excel à importer'), file)
+
+    expect(await within(sheet).findByText('1 objectif prêt à être ajouté')).toBeInTheDocument()
+    const ignored = within(sheet).getByRole('list', { name: 'Lignes ignorées' })
+    expect(within(ignored).getByText(/Ligne 3/)).toHaveTextContent('Déjà présent dans l’application.')
+
+    await user.click(within(sheet).getByRole('button', { name: 'Importer 1 objectif' }))
+    expect(await within(sheet).findByText('1 objectif importé.')).toBeInTheDocument()
+    expect((await db.customObjectives.toArray()).map((objective) => objective.label)).toEqual([
+      'Compter jusqu’à douze',
+    ])
+
+    await user.click(within(sheet).getByRole('button', { name: 'Terminer' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  })
+
+  it('annonce une erreur de fichier sans fermer la feuille', async () => {
+    vi.mocked(analyzeObjectiveWorkbook).mockRejectedValue(
+      new ObjectiveImportFileError('Le fichier Excel n’a pas pu être lu. Vérifie qu’il s’agit bien du modèle Petite pousse.'),
+    )
+    const user = userEvent.setup()
+    renderApp({ route: '/programme' })
+
+    await user.click(await screen.findByRole('button', { name: 'Importer des objectifs' }))
+    const sheet = await screen.findByRole('dialog', { name: 'Importer des objectifs' })
+    const file = new File(['x'], 'mauvais.xlsx')
+    await user.upload(within(sheet).getByLabelText('Fichier Excel à importer'), file)
+
+    expect(await within(sheet).findByRole('alert')).toHaveTextContent(
+      'Le fichier Excel n’a pas pu être lu.',
+    )
+    expect(screen.getByRole('dialog', { name: 'Importer des objectifs' })).toBeInTheDocument()
+  })
+
+  it('n’affiche pas de bouton d’import quand aucune ligne n’est valide', async () => {
+    vi.mocked(analyzeObjectiveWorkbook).mockResolvedValue({
+      candidates: [],
+      ignored: [{ row: 2, label: '', reason: 'L’intitulé est obligatoire.' }],
+    })
+    const user = userEvent.setup()
+    renderApp({ route: '/programme' })
+
+    await user.click(await screen.findByRole('button', { name: 'Importer des objectifs' }))
+    const sheet = await screen.findByRole('dialog', { name: 'Importer des objectifs' })
+    await user.upload(
+      within(sheet).getByLabelText('Fichier Excel à importer'),
+      new File(['x'], 'vide.xlsx'),
+    )
+
+    expect(await within(sheet).findByText('Aucun objectif à importer dans ce fichier.')).toBeInTheDocument()
+    expect(within(sheet).queryByRole('button', { name: /^Importer \d+ objectif/ })).not.toBeInTheDocument()
   })
 })

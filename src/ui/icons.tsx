@@ -22,6 +22,7 @@ export type IconName =
   | 'leaf'
   | 'heart'
   | 'download'
+  | 'upload'
 
 const PATHS: Record<IconName, ReactNode> = {
   back: <path d="M15 5L8 12L15 19" />,
@@ -116,6 +117,12 @@ const PATHS: Record<IconName, ReactNode> = {
   download: (
     <>
       <path d="M12 4v11M7.5 10.5L12 15l4.5-4.5" />
+      <path d="M5 19h14" />
+    </>
+  ),
+  upload: (
+    <>
+      <path d="M12 16V5M7.5 9.5L12 5l4.5 4.5" />
       <path d="M5 19h14" />
     </>
   ),
