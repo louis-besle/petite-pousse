@@ -131,7 +131,8 @@ Elle utilise :
 
 - **IndexedDB** pour stocker les élèves, les réussites, les photos et les
   réglages sur l’appareil ;
-- **localStorage** pour mémoriser que la notice de confidentialité a été lue ;
+- **localStorage** pour mémoriser que la notice de confidentialité a été lue et
+  la préférence d’affichage (thème clair, sombre ou comme l’appareil) ;
 - le **cache du service worker** pour permettre le fonctionnement hors ligne.
 
 Ces stockages sont nécessaires au fonctionnement de l’application et ne servent
@@ -188,6 +189,7 @@ concernées dans les conditions prévues par le RGPD.
 | Date | Version | Modification |
 | --- | --- | --- |
 | 9 novembre 2026 | 0.1 | Rédaction initiale à valider |
+| 20 décembre 2026 | 0.2 (brouillon) | Mention de la préférence de thème locale |
 
 ## 12. À compléter avant diffusion
 

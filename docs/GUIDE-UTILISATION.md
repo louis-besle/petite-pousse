@@ -196,11 +196,18 @@ La carte **Stockage** affiche l’espace utilisé (« 120 Mo utilisés sur 2 Go 
 Le **Profil** regroupe les réglages et les actions sur les données :
 
 - **Les élèves** : accès à **Gérer les élèves** ;
+- **Apparence** : thème **Comme l’appareil**, **Clair** ou **Sombre** ;
 - **École et classe** : nom de l’école, classe, prénom de l’enseignante ;
 - **Année scolaire** : année en cours et bouton **Passer à l’année suivante** ;
 - **Dates des bilans** : bornes des deux bilans et date de changement ;
 - **Stockage**, **Sauvegarde**, **Installer l’application** et **Confidentialité** (bouton **Relire la notice**) ;
 - **Version** de l’application, en bas de l’écran.
+
+### Choisir le thème clair ou sombre
+
+Dans **Profil → Apparence**, choisissez entre **Comme l’appareil** (par défaut), **Clair** et **Sombre**. Le thème s’applique immédiatement, sans bouton Enregistrer, et suit en direct le réglage de l’appareil tant que **Comme l’appareil** est sélectionné.
+
+Le choix est conservé sur cet appareil uniquement : il n’est pas inclus dans la sauvegarde ZIP et ne suit pas sur un autre appareil. Dans tous les cas, l’aperçu A4 et les PDF restent sur papier blanc. La barre d’état iOS conserve le réglage `default` et peut rester claire en thème sombre sur les anciens iOS.
 
 ### Passer à l’année suivante
 
