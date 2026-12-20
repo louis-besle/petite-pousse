@@ -2,6 +2,7 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createCustomObjective } from '@/db/customObjectives'
 import { db } from '@/db/db'
+import { hideObjective } from '@/db/hiddenObjectives'
 import { ensureSeed } from '@/db/seed'
 import { updateSettings } from '@/db/settings'
 import { createValidation } from '@/db/validations'
@@ -901,5 +902,86 @@ describe('import d’objectifs Excel', () => {
 
     expect(await within(sheet).findByText('1 objectif prêt à être ajouté')).toBeInTheDocument()
     expect(analyzeObjectiveWorkbook).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('masquage des objectifs', () => {
+  it('masque un objectif officiel, le réaffiche avec le filtre puis le démasque', async () => {
+    const user = userEvent.setup()
+    renderApp({ route: '/programme' })
+
+    await searchObjective(LANGAGE_1.label)
+    await openObjective(user, LANGAGE_1.label)
+    await user.click(await screen.findByRole('button', { name: 'Masquer l’objectif' }))
+
+    expect(await screen.findByText('Objectif masqué.')).toBeInTheDocument()
+    expect(screen.queryByText(LANGAGE_1.label)).not.toBeInTheDocument()
+    expect(await db.hiddenObjectives.get(LANGAGE_1.id)).toBeDefined()
+
+    await user.click(screen.getByRole('button', { name: 'Afficher les masqués (1)' }))
+    expect(await screen.findByText(LANGAGE_1.label)).toBeInTheDocument()
+    expect(within(objectiveItem(LANGAGE_1.label)).getByText('Masqué')).toBeInTheDocument()
+
+    await openObjective(user, LANGAGE_1.label)
+    expect(
+      await screen.findByText('Cet objectif est masqué. Démasque-le pour pouvoir le valider.'),
+    ).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Démasquer l’objectif' }))
+
+    expect(await screen.findByText('Objectif démasqué.')).toBeInTheDocument()
+    expect(await db.hiddenObjectives.get(LANGAGE_1.id)).toBeUndefined()
+    expect(screen.getByRole('button', { name: 'Afficher les masqués' })).toBeInTheDocument()
+  })
+
+  it('conserve les réussites d’un objectif masqué sans proposer la validation rapide', async () => {
+    const lea = await addStudent('Léa', 'MS')
+    await addValidation(lea.id, LANGAGE_1.id, '2026-10-12')
+    await hideObjective(LANGAGE_1.id)
+    const user = userEvent.setup()
+    renderApp({ route: '/programme' })
+
+    await searchObjective(LANGAGE_1.label)
+    await user.click(screen.getByRole('button', { name: 'Afficher les masqués (1)' }))
+    await openObjective(user, LANGAGE_1.label)
+
+    const sheet = await screen.findByRole('dialog')
+    expect(within(sheet).getByText('Déjà validé par 1 élève')).toBeInTheDocument()
+    expect(
+      within(sheet).getByText('Cet objectif est masqué. Démasque-le pour pouvoir le valider.'),
+    ).toBeInTheDocument()
+    expect(within(sheet).queryByText('Valider des élèves')).not.toBeInTheDocument()
+  })
+
+  it('compte les masqués du catalogue même quand le filtre de niveau les exclut', async () => {
+    await hideObjective(LANGAGE_3.id)
+    await db.hiddenObjectives.put({
+      objectiveId: 'officiel-inconnu',
+      hiddenAt: new Date().toISOString(),
+    })
+    const user = userEvent.setup()
+    renderApp({ route: '/programme' })
+
+    await screen.findByRole('group', { name: 'Filtrer par niveau' })
+    await user.click(within(levelFilters()).getByRole('button', { name: 'PS' }))
+    expect(
+      await screen.findByRole('button', { name: 'Afficher les masqués (1)' }),
+    ).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Afficher les masqués (1)' }))
+    expect(screen.queryByText(LANGAGE_3.label)).not.toBeInTheDocument()
+  })
+
+  it('ferme la fiche si l’objectif sélectionné est masqué en direct', async () => {
+    const user = userEvent.setup()
+    renderApp({ route: '/programme' })
+
+    await searchObjective(LANGAGE_1.label)
+    await openObjective(user, LANGAGE_1.label)
+    expect(await screen.findByRole('dialog')).toBeInTheDocument()
+
+    await act(async () => {
+      await hideObjective(LANGAGE_1.id)
+    })
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   })
 })
