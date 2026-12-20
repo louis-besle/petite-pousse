@@ -10,6 +10,7 @@ import {
   updateCustomObjective,
   useObjectiveCatalog,
 } from './customObjectives'
+import { hideObjective } from './hiddenObjectives'
 import { makeStudent } from '@/test/fixtures'
 
 function input(overrides: Partial<Parameters<typeof createCustomObjective>[0]> = {}) {
@@ -192,6 +193,15 @@ describe('deleteCustomObjective', () => {
     expect((await db.customObjectives.get(recreated.id))?.label).toBe(
       'Compter jusqu’à douze',
     )
+  })
+
+  it('supprime le masquage quand un objectif ajouté est supprimé', async () => {
+    const created = await createCustomObjective(input())
+    await hideObjective(created.id)
+
+    await deleteCustomObjective(created.id)
+
+    expect(await db.hiddenObjectives.get(created.id)).toBeUndefined()
   })
 })
 

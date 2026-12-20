@@ -104,10 +104,14 @@ export async function updateCustomObjective(
   })
 }
 
-/** Supprime un objectif personnalisé ; les validations ne sont jamais touchées. */
+/**
+ * Supprime un objectif personnalisé et son masquage éventuel ; les validations
+ * ne sont jamais touchées.
+ */
 export async function deleteCustomObjective(id: string): Promise<void> {
-  await db.transaction('rw', db.customObjectives, async () => {
+  await db.transaction('rw', db.customObjectives, db.hiddenObjectives, async () => {
     await db.customObjectives.delete(id)
+    await db.hiddenObjectives.delete(id)
   })
 }
 
