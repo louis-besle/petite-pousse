@@ -4,11 +4,16 @@ Application locale de suivi des compétences pour une classe de maternelle (PS, 
 
 ## État
 
-Version applicative **1.3.0**, publiée en production : <https://carnet-de-reussites.vercel.app>
+Version applicative **1.4.1**, publiée en production : <https://carnet-de-reussites.vercel.app>
 
 Dépôt : <https://github.com/louis-besle/petite-pousse>
 
 PWA installable et utilisable hors ligne, couverte par **476 tests unitaires**, **90 parcours E2E** (**84 Chromium** et **6 WebKit**) et **1 test de rechargement hors ligne** — compteurs au 20 décembre 2026.
+
+### Nouveautés de la 1.4
+
+- **Mode sombre** : dans **Profil → Apparence**, choisissez **Comme l’appareil** (par défaut), **Clair** ou **Sombre**. Le thème suit le réglage de l’appareil en direct, s’applique dès le premier affichage et reste propre à chaque appareil, hors sauvegarde. L’aperçu A4 et les PDF restent sur papier blanc.
+- **Accessibilité** : les 24 états audités sont contrôlés par axe dans les deux thèmes sur Chromium, et les 4 écrans principaux dans les deux thèmes sur WebKit.
 
 ### Nouveautés de la 1.3
 
@@ -25,7 +30,7 @@ PWA installable et utilisable hors ligne, couverte par **476 tests unitaires**, 
 - **Bilans** : la période et l’année choisies sont conservées dans l’URL et restent sélectionnées au retour depuis l’aperçu d’un élève, y compris avec le bouton Retour du navigateur.
 - **Accessibilité** : contraste de la navigation stabilisé et scans axe fiabilisés sur WebKit.
 
-Les nouveaux travaux se fusionnent dans `dev`, la branche d’intégration ; `main` porte la dernière release publiée, la **1.3.0** (tag `v1.3.0`), et reçoit `dev` au moment de chaque publication.
+Les nouveaux travaux se fusionnent dans `dev`, la branche d’intégration ; `main` porte la dernière release publiée, la **1.4.1** (tag `v1.4.1`), et reçoit `dev` au moment de chaque publication.
 
 ### Nouveautés de la v1.1
 
