@@ -11,6 +11,7 @@ commandes.
 | --- | --- |
 | Comprendre le produit et les décisions de conception | [`superpowers/specs/2026-11-06-livret-suivi-apprentissage-design.md`](superpowers/specs/2026-11-06-livret-suivi-apprentissage-design.md) |
 | Utiliser l’application au quotidien | [`GUIDE-UTILISATION.md`](GUIDE-UTILISATION.md) |
+| Enregistrer des vidéos de démonstration | [`GUIDE-VIDEOS-DEMO.md`](GUIDE-VIDEOS-DEMO.md) |
 | Connaître le niveau d’accessibilité | [`accessibility/AUDIT-WCAG-RGAA.md`](accessibility/AUDIT-WCAG-RGAA.md) |
 | Tester avec VoiceOver ou TalkBack | [`accessibility/PROTOCOLE-LECTEURS-ECRAN.md`](accessibility/PROTOCOLE-LECTEURS-ECRAN.md) |
 | Préparer une release | [`operations/RELEASE.md`](operations/RELEASE.md) |
@@ -23,6 +24,7 @@ commandes.
 | Document | Rôle | État | Dernière mise à jour |
 | --- | --- | --- | --- |
 | [`GUIDE-UTILISATION.md`](GUIDE-UTILISATION.md) | Mode d’emploi enseignante et familles | À relire après chaque évolution d’interface | 20 décembre 2026 |
+| [`GUIDE-VIDEOS-DEMO.md`](GUIDE-VIDEOS-DEMO.md) | Enregistrement des vidéos de démonstration avec Playwright et conversion MP4 | Courant | 20 décembre 2026 |
 | [`accessibility/AUDIT-WCAG-RGAA.md`](accessibility/AUDIT-WCAG-RGAA.md) | Audit WCAG 2.1/2.2 AA et RGAA 4.1.2 | Partiellement conforme ; révision automatisée du 20 décembre 2026 | 20 décembre 2026 |
 | [`accessibility/PROTOCOLE-LECTEURS-ECRAN.md`](accessibility/PROTOCOLE-LECTEURS-ECRAN.md) | Protocole VoiceOver / TalkBack | Prêt, **non exécuté** sur appareil physique | 7 novembre 2026 |
 | [`accessibility/RGAA-4.1-matrice.csv`](accessibility/RGAA-4.1-matrice.csv) | Matrice des 106 critères RGAA | À jour pour le périmètre audité | 7 novembre 2026 |
